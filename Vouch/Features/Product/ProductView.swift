@@ -336,7 +336,14 @@ struct ProductView: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 16)
+        .padding(.top, 18)
         .padding(.bottom, 6)
+        // Fade the page out behind the bar so text never shows below it.
+        .background {
+            LinearGradient(stops: [.init(color: Color.page.opacity(0), location: 0), .init(color: Color.page, location: 0.35)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+        }
     }
 
     // MARK: Data
