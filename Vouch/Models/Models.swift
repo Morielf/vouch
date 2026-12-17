@@ -220,16 +220,5 @@ struct LookupResult: Codable, Sendable {
     let name: String
 }
 
-enum BudgetSort: String, CaseIterable, Identifiable, Sendable {
-    case praised
-    case fewestComplaints = "fewest_complaints"
-    var id: String { rawValue }
-    var label: String {
-        switch self {
-        case .praised: "Most praised"
-        case .fewestComplaints: "Fewest complaints"
-        }
-    }
-}
 
 

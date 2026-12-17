@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case discover, saved, search
+    case home, browse, saved, search
 }
 
 enum Appearance: String, CaseIterable, Identifiable {
@@ -30,8 +30,10 @@ enum Appearance: String, CaseIterable, Identifiable {
 final class AppStore {
     let service: any VouchService
 
-    var selectedTab: AppTab = .discover
+    var selectedTab: AppTab = .home
     var categories: [ProductCategory] = []
+    /// Every product in the catalogue, for Home and Browse.
+    var allProducts: [ProductSummary] = []
     var stores: [Store] = []
     var showSettings = false
     var lastError: String?
@@ -46,7 +48,10 @@ final class AppStore {
     }
 
     var isDemo: Bool { service.isDemo }
-    var savedProducts: [ProductSummary] { local.savedProducts }
+    var boards: [Board] { local.boards }
+    var alerts: [PriceAlert] { local.alerts }
+    var compareList: [ProductSummary] { local.compare }
+    var myReviewCount: Int { local.myReviews.count }
     var likedProducts: [ProductSummary] { local.likedProducts }
     var savedStoreIds: Set<String> { Set(local.savedStoreIds) }
     var recentSearches: [String] { local.recentSearches }
@@ -61,6 +66,13 @@ final class AppStore {
         }
         local = LocalStore.load()
         appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
+        // For screenshots and testing: launch with `-VouchTab browse` (home, browse, saved, search).
+        switch UserDefaults.standard.string(forKey: "VouchTab") {
+        case "browse": selectedTab = .browse
+        case "saved": selectedTab = .saved
+        case "search": selectedTab = .search
+        default: break
+        }
     }
 
     func start() async {
@@ -68,22 +80,102 @@ final class AppStore {
         async let sts = try? service.stores()
         categories = await cats ?? []
         stores = await sts ?? []
+        await loadAllProducts()
+    }
+
+    /// Loads each top category and merges them, so this works the same on sample data and Supabase.
+    func loadAllProducts() async {
+        var seen = Set<String>()
+        var out: [ProductSummary] = []
+        for c in topCategories {
+            for p in (try? await service.categoryProducts(c.slug)) ?? [] where !seen.contains(p.id) {
+                seen.insert(p.id)
+                out.append(p)
+            }
+        }
+        allProducts = out
+    }
+
+    func topCategory(of slug: String?) -> ProductCategory? {
+        guard let c = category(slug) else { return nil }
+        return c.parentId.flatMap { category($0) } ?? c
     }
 
     func children(of slug: String) -> [ProductCategory] { categories.filter { $0.parentId == slug } }
     func category(_ slug: String?) -> ProductCategory? { categories.first { $0.slug == slug } }
 
-    // MARK: Saved and liked
+    // MARK: Boards (saved products)
 
-    func isSaved(_ id: String) -> Bool { local.savedProducts.contains { $0.id == id } }
+    func isSaved(_ id: String) -> Bool { local.boards.contains { b in b.products.contains { $0.id == id } } }
 
+    func isOnBoard(_ productId: String, _ boardId: String) -> Bool {
+        local.boards.first { $0.id == boardId }?.products.contains { $0.id == productId } ?? false
+    }
+
+    /// Bookmark button: saves to the default board, or removes from every board.
     func toggleSaved(_ product: ProductSummary) {
         if isSaved(product.id) {
-            local.savedProducts.removeAll { $0.id == product.id }
+            for i in local.boards.indices { local.boards[i].products.removeAll { $0.id == product.id } }
         } else {
-            local.savedProducts.insert(product, at: 0)
+            toggle(product, onBoard: Board.defaultId)
         }
     }
+
+    func toggle(_ product: ProductSummary, onBoard boardId: String) {
+        guard let i = local.boards.firstIndex(where: { $0.id == boardId }) else { return }
+        if local.boards[i].products.contains(where: { $0.id == product.id }) {
+            local.boards[i].products.removeAll { $0.id == product.id }
+        } else {
+            local.boards[i].products.insert(product, at: 0)
+        }
+    }
+
+    @discardableResult
+    func addBoard(named name: String) -> Board? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty else { return nil }
+        let b = Board(id: UUID().uuidString, name: n, products: [])
+        local.boards.append(b)
+        return b
+    }
+
+    func deleteBoard(_ id: String) {
+        guard id != Board.defaultId else { return }
+        local.boards.removeAll { $0.id == id }
+    }
+
+    func board(_ id: String) -> Board? { local.boards.first { $0.id == id } }
+
+    // MARK: Price alerts (kept on the phone; checked against the catalogue price when the app opens)
+
+    func alert(for id: String) -> PriceAlert? { local.alerts.first { $0.id == id } }
+
+    func setAlert(_ product: ProductSummary, below: Double?) {
+        local.alerts.removeAll { $0.id == product.id }
+        if let below { local.alerts.insert(PriceAlert(product: product, below: below, createdAt: .now), at: 0) }
+    }
+
+    // MARK: Compare (up to 3)
+
+    static let compareLimit = 3
+
+    func isComparing(_ id: String) -> Bool { local.compare.contains { $0.id == id } }
+
+    /// Returns false when the list is already full.
+    @discardableResult
+    func toggleCompare(_ product: ProductSummary) -> Bool {
+        if isComparing(product.id) {
+            local.compare.removeAll { $0.id == product.id }
+            return true
+        }
+        guard local.compare.count < Self.compareLimit else { return false }
+        local.compare.append(product)
+        return true
+    }
+
+    func clearCompare() { local.compare = [] }
+
+    // MARK: Liked
 
     func isLiked(_ id: String) -> Bool { local.likedProducts.contains { $0.id == id } }
 
@@ -161,5 +253,20 @@ final class AppStore {
     func eraseLocalData() {
         LocalStore.erase()
         local = LocalData()
+    }
+}
+
+struct MyReviewItem: Identifiable {
+    let product: ProductSummary?
+    let review: VouchReview
+    var id: String { review.id }
+}
+
+extension AppStore {
+    /// Your reviews with the product they belong to, newest first.
+    var myReviews: [MyReviewItem] {
+        local.myReviews
+            .map { id, r in MyReviewItem(product: allProducts.first { $0.id == id } ?? history.first { $0.id == id }?.product, review: r) }
+            .sorted { ($0.review.createdAt ?? .distantPast) > ($1.review.createdAt ?? .distantPast) }
     }
 }

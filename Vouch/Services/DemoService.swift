@@ -41,24 +41,6 @@ actor DemoService: VouchService {
             .sorted { $0.likes.positive > $1.likes.positive }
     }
 
-    func budgetTop10(category: String, min: Double, max: Double, sort: BudgetSort) async throws -> [ProductSummary] {
-        try await Task.sleep(for: .milliseconds(250))
-        let inRange = try await categoryProducts(category).filter { p in
-            guard let price = p.price else { return false }
-            return price.min <= max && price.max >= min
-        }
-        let sorted: [ProductSummary] = switch sort {
-        case .praised: inRange.sorted { $0.likes.positive > $1.likes.positive }
-        case .fewestComplaints: inRange.sorted { share($0) > share($1) }
-        }
-        return Array(sorted.prefix(10))
-    }
-
-    private func share(_ p: ProductSummary) -> Double {
-        let d = p.likes.positive + p.likes.negative
-        return d == 0 ? 0 : Double(p.likes.positive) / Double(d)
-    }
-
     func suggestions(_ query: String) async throws -> [ProductSummary] {
         let words = query.lowercased().split(separator: " ").map(String.init)
         guard !words.isEmpty else { return [] }

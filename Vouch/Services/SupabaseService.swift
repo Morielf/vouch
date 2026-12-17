@@ -41,12 +41,6 @@ final class SupabaseService: VouchService {
     // MARK: Catalogue
 
     private struct CategoryParams: Encodable, Sendable { let p_category: String }
-    private struct BudgetParams: Encodable, Sendable {
-        let p_category: String
-        let p_min: Double
-        let p_max: Double
-        let p_sort: String
-    }
     private struct QueryParams: Encodable, Sendable { let p_query: String }
     private struct IdParams: Encodable, Sendable { let p_id: String }
 
@@ -56,10 +50,6 @@ final class SupabaseService: VouchService {
 
     func categoryProducts(_ slug: String) async throws -> [ProductSummary] {
         try await rpc("category_products", CategoryParams(p_category: slug))
-    }
-
-    func budgetTop10(category: String, min: Double, max: Double, sort: BudgetSort) async throws -> [ProductSummary] {
-        try await rpc("budget_top10", BudgetParams(p_category: category, p_min: min, p_max: max, p_sort: sort.rawValue))
     }
 
     func suggestions(_ query: String) async throws -> [ProductSummary] {

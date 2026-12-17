@@ -6,8 +6,11 @@ struct RootView: View {
     var body: some View {
         @Bindable var store = store
         TabView(selection: $store.selectedTab) {
-            Tab("Discover", systemImage: "square.grid.2x2", value: AppTab.discover) {
-                DiscoverView()
+            Tab("Home", systemImage: "house", value: AppTab.home) {
+                HomeView()
+            }
+            Tab("Browse", systemImage: "square.grid.2x2", value: AppTab.browse) {
+                BrowseView()
             }
             Tab("Saved", systemImage: "bookmark", value: AppTab.saved) {
                 SavedView()

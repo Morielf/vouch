@@ -1,37 +1,53 @@
 import SwiftUI
 
-struct ProductRoute: Hashable {
-    let id: String
-    let name: String
-}
-
-/// Search by product name or keyword, or by pasting a product link.
-/// People who don't know what they want are pointed to Discover.
+/// Search by name, keyword or pasted shop link. Recent searches only appear in the field's dropdown.
+/// Results are a grid of cards with Filters and Sort.
 struct SearchView: View {
     @Environment(AppStore.self) private var store
     @State private var query = ""
-    @State private var suggestions: [ProductSummary] = []
-    @State private var path: [ProductRoute] = []
+    @State private var path = NavigationPath()
+    @State private var filter = ProductFilter()
     @State private var searching: String?
     @State private var error: String?
+    @State private var remote: [ProductSummary] = []
+
+    private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// Matches in the catalogue already on the phone: every word must appear in name, brand or category.
+    private var hits: [ProductSummary] {
+        let words = trimmed.lowercased().split(separator: " ").map(String.init)
+        guard !words.isEmpty, Elsewhere.link(in: trimmed) == nil else { return [] }
+        let local = store.allProducts.filter { p in
+            let hay = [p.name, p.brand ?? "", store.category(p.categoryId)?.name ?? "", store.topCategory(of: p.categoryId)?.name ?? ""]
+                .joined(separator: " ").lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
+        let extra = remote.filter { r in !local.contains { $0.id == r.id } }
+        return local + extra
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
-            List {
-                if store.isDemo {
-                    SampleDataBanner().listRowInsets(.init()).listRowBackground(Color.clear)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if trimmed.isEmpty {
+                        emptyState
+                    } else if let url = Elsewhere.link(in: trimmed) {
+                        linkState(url)
+                    } else {
+                        results
+                    }
                 }
-                if query.isEmpty {
-                    emptyState
-                } else {
-                    typingState
-                }
+                .padding(.vertical, 8)
             }
+            .background(Color.page)
             .navigationTitle("Search")
-            .searchable(text: $query, prompt: "Product, keyword or link")
-            .onSubmit(of: .search) { run(query) }
-            .task(id: query) { await loadSuggestions() }
+            .searchable(text: $query, prompt: "Product, keyword or shop link")
+            .searchSuggestions { suggestions }
+            .onSubmit(of: .search) { submit() }
+            .task(id: trimmed) { await loadRemote() }
             .navigationDestination(for: ProductRoute.self) { ProductView(route: $0) }
+            .navigationDestination(for: CategoryRoute.self) { CategoryView(slug: $0.slug) }
             .overlay { if let searching { SearchingView(name: searching) } }
             .alert("Couldn’t search", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -39,107 +55,116 @@ struct SearchView: View {
         }
     }
 
-    // MARK: States
+    // MARK: Dropdown
 
-    @ViewBuilder private var emptyState: some View {
-        Section {
+    @ViewBuilder private var suggestions: some View {
+        if trimmed.isEmpty {
             PasteButton(payloadType: URL.self) { urls in
                 guard let url = urls.first else { return }
                 Task { @MainActor in lookup(.link(url), label: url.host() ?? "link") }
             }
-            .buttonBorderShape(.capsule)
-            .labelStyle(.titleAndIcon)
-        } header: {
-            Text("Have a product link?")
-        } footer: {
-            Text("Copy a product page from Amazon, a store or anywhere, then paste it here.")
-        }
-
-        if !store.recentSearches.isEmpty {
-            Section {
-                ForEach(store.recentSearches, id: \.self) { q in
-                    Button { query = q; run(q) } label: {
-                        Label(q, systemImage: "clock.arrow.circlepath").foregroundStyle(.primary)
-                    }
-                }
-            } header: {
+            ForEach(store.recentSearches, id: \.self) { q in
                 HStack {
-                    Text("Recent")
+                    Label(q, systemImage: "clock")
                     Spacer()
-                    Button("Clear") { store.clearRecent() }.font(.subheadline).textCase(nil)
-                }
-            }
-        }
-
-        Section {
-            Button {
-                store.selectedTab = .discover
-            } label: {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Not sure what to get?").foregroundStyle(.primary)
-                        Text("Browse categories to see what people praise and complain about.")
-                            .font(.footnote).foregroundStyle(.secondary)
+                    Button {
+                        store.removeRecent(q)
+                    } label: {
+                        Image(systemName: "xmark").font(.footnote).foregroundStyle(.secondary)
                     }
-                } icon: {
-                    Image(systemName: "square.grid.2x2")
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Remove \(q) from recent searches")
                 }
-            }
-        }
-
-        Section("Where comments come from") {
-            Label("YouTube, Bluesky, Stack Exchange and Hacker News, ranked by their own likes or votes.", systemImage: "list.number")
-            Label("Reddit, Amazon and TikTok open in their own apps. They don’t share comments with other apps.", systemImage: "arrow.up.forward.app")
-        }
-        .font(.footnote)
-        .foregroundStyle(.secondary)
-    }
-
-    @ViewBuilder private var typingState: some View {
-        if let url = Elsewhere.link(in: query) {
-            Section {
-                Button { lookup(.link(url), label: url.host() ?? "link") } label: {
-                    Label("Find this product: \(url.host() ?? "link")", systemImage: "link")
-                }
+                .searchCompletion(q)
             }
         } else {
-            Section {
-                Button { run(query) } label: {
-                    Label("Search all platforms for “\(query)”", systemImage: "magnifyingglass")
+            ForEach(store.recentSearches.filter { $0.localizedCaseInsensitiveContains(trimmed) }.prefix(3), id: \.self) { q in
+                Label(q, systemImage: "clock").searchCompletion(q)
+            }
+        }
+    }
+
+    // MARK: States
+
+    @ViewBuilder private var emptyState: some View {
+        Text("Browse").font(.display(22, relativeTo: .title2)).padding(.horizontal, 16).padding(.top, 8)
+        FlowLayout(spacing: 8) {
+            ForEach(store.topCategories) { c in
+                CategoryChip(category: c) { path.append(CategoryRoute(slug: c.slug)) }
+            }
+        }
+        .padding(.horizontal, 16)
+
+        Text("Where comments come from").font(.display(22, relativeTo: .title2)).padding(.horizontal, 16).padding(.top, 20)
+        ShopGroup {
+            ShopRow(title: "YouTube, Bluesky, Stack Exchange and Hacker News",
+                    subtitle: "Ranked by each platform’s own likes or votes.") {
+                Image(systemName: "list.number").frame(width: 24).foregroundStyle(.secondary)
+            } trailing: { EmptyView() }
+            Divider().padding(.leading, 52)
+            ShopRow(title: "Reddit, Amazon and TikTok",
+                    subtitle: "They don’t share comments with apps, so Vouch links to them.") {
+                Image(systemName: "arrow.up.forward.app").frame(width: 24).foregroundStyle(.secondary)
+            } trailing: { EmptyView() }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func linkState(_ url: URL) -> some View {
+        ShopGroup {
+            Button { lookup(.link(url), label: url.host() ?? "link") } label: {
+                ShopRow(title: "Find this product", subtitle: url.host()) {
+                    Image(systemName: "link").frame(width: 24).foregroundStyle(Color.accentColor)
+                } trailing: {
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
                 }
             }
-            if !suggestions.isEmpty {
-                Section("In Vouch") {
-                    ForEach(suggestions) { p in
-                        NavigationLink(value: ProductRoute(id: p.id, name: p.name)) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.name)
-                                if let price = p.price {
-                                    Text(price.formatted).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
-                                }
-                            }
-                        }
-                    }
-                }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder private var results: some View {
+        let base = hits
+        let shown = filter.apply(base) { store.topCategory(of: $0)?.slug }
+        if base.isEmpty {
+            ContentUnavailableView {
+                Label("Nothing found yet", systemImage: "magnifyingglass")
+            } description: {
+                Text("Press Search to look for “\(trimmed)” on every platform.")
+            } actions: {
+                Button("Search everywhere") { submit() }.buttonStyle(.borderedProminent)
+            }
+        } else {
+            FilterBar(filter: $filter, showCategories: true)
+            Text(shown.count == base.count ? "\(base.count) result\(base.count == 1 ? "" : "s")" : "\(shown.count) of \(base.count) results")
+                .font(.footnote).foregroundStyle(.secondary)
+                .padding(.horizontal, 16)
+            if shown.isEmpty {
+                NoMatchView { filter = ProductFilter(sort: filter.sort) }
+            } else {
+                ProductGrid(products: shown).padding(.horizontal, 16)
             }
         }
     }
 
     // MARK: Actions
 
-    private func loadSuggestions() async {
-        let q = query.trimmingCharacters(in: .whitespaces)
-        guard q.count >= 2, Elsewhere.link(in: q) == nil else { suggestions = []; return }
+    /// Live backends may know products that aren't in the catalogue on the phone yet.
+    private func loadRemote() async {
+        guard !store.isDemo, trimmed.count >= 2, Elsewhere.link(in: trimmed) == nil else { remote = []; return }
         try? await Task.sleep(for: .milliseconds(250)) // debounce; cancelled when typing continues
         guard !Task.isCancelled else { return }
-        suggestions = (try? await store.service.suggestions(q)) ?? []
+        remote = (try? await store.service.suggestions(trimmed)) ?? []
     }
 
-    private func run(_ text: String) {
-        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func submit() {
+        let q = trimmed
         guard !q.isEmpty else { return }
         if let url = Elsewhere.link(in: q) { return lookup(.link(url), label: url.host() ?? "link") }
         store.addRecent(q)
+        // Already have matches on the phone: the grid shows them.
+        if !hits.isEmpty { return }
         lookup(.query(q), label: q)
     }
 

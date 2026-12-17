@@ -163,12 +163,12 @@ struct PriceTag: View {
 /// Shown on every screen in demo mode.
 struct SampleDataBanner: View {
     var body: some View {
-        Label("Sample data. Add your Supabase keys to see live comments.", systemImage: "info.circle")
+        Label("Sample data: comments, counts and prices are invented for testing.", systemImage: "info.circle")
             .font(.footnote)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(12)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 14))
+            .background(Color.surface, in: .rect(cornerRadius: 14))
     }
 }
 
@@ -240,6 +240,6 @@ extension View {
     /// Grouped card background used for the summary and budget cards.
     func card() -> some View {
         padding(16)
-            .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+            .background(Color.surface, in: .rect(cornerRadius: 22))
     }
 }

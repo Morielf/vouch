@@ -9,15 +9,12 @@ struct VouchReviewsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Vouch reviews").font(.title3.weight(.semibold))
-                Spacer()
+            ShopSectionHeader(title: "Vouch reviews") {
                 if !page.reviews.contains(where: \.isMine) {
-                    Button("Write a review", systemImage: "square.and.pencil", action: write)
-                        .font(.subheadline)
+                    Button("Write a review", action: write).font(.subheadline)
                 }
             }
-            .padding(.top, 24)
+            .padding(.bottom, -10)
 
             if page.reviews.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -35,7 +32,7 @@ struct VouchReviewsSection: View {
                         ReviewRow(review: r, reload: reload)
                     }
                 }
-                .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 26))
+                .background(Color.surface, in: .rect(cornerRadius: 22))
             }
             Text("Your review is saved on this iPhone only. The other reviews are samples.")
                 .font(.footnote)

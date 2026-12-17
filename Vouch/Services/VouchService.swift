@@ -10,7 +10,6 @@ protocol VouchService: Sendable {
     func categories() async throws -> [ProductCategory]
     func stores() async throws -> [Store]
     func categoryProducts(_ slug: String) async throws -> [ProductSummary]
-    func budgetTop10(category: String, min: Double, max: Double, sort: BudgetSort) async throws -> [ProductSummary]
     func suggestions(_ query: String) async throws -> [ProductSummary]
     /// Finds or creates the product and refreshes its comments. Can take several seconds.
     func lookup(_ request: LookupRequest) async throws -> LookupResult

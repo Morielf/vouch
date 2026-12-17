@@ -1,16 +1,27 @@
 import SwiftUI
 
-// Design v3 rules:
-// - People's words (platform comments, Vouch reviews) are serif (New York). Vouch and the AI are sans (SF Pro).
-// - AI text always sits under the sparkle and the "AI summary" label.
+// Design B "Shop window" (prototype v4):
+// - Image-first product cards on soft category-tinted plates, big verdict number.
+// - Display headings in Bricolage Grotesque Bold (bundled, SIL OFL). Vouch's UI in SF Pro.
+// - People's words (platform comments, Vouch reviews) in serif (New York).
 // - Positive #1D7A4A, negative #B01E4F (raspberry, kept away from the coral accent), mixed is grey.
-//   Always paired with a plus/minus symbol or a word, never colour alone.
+//   Always paired with a symbol or a word, never colour alone.
 // - Accent: AccentColor asset (#C8361A light, #FF6E4F dark).
+// - Dark mode: near-black page, raised surfaces, inverted (light) primary buttons, plates dimmed a little.
 
 extension Color {
-    static let positive = Color(light: 0x1D7A4A, dark: 0x4CD787)
-    static let negative = Color(light: 0xB01E4F, dark: 0xFF6B8E)
-    static let mixed = Color.secondary
+    static let positive = Color(light: 0x1D7A4A, dark: 0x3DD68C)
+    static let negative = Color(light: 0xB01E4F, dark: 0xFF7AA5)
+    static let mixed = Color(light: 0xAEAEB2, dark: 0x636366)
+
+    /// Page background behind cards.
+    static let page = Color(light: 0xF4F5F7, dark: 0x0F1014)
+    /// Cards, rows and sheets.
+    static let surface = Color(light: 0xFFFFFF, dark: 0x1B1D23)
+    /// Strong fill for selected chips, the Buy bar and primary buttons: ink in light mode, near-white in dark.
+    static let ink = Color(light: 0x15171C, dark: 0xF2F3F5)
+    /// Text on top of `ink`.
+    static let onInk = Color(light: 0xFFFFFF, dark: 0x15171C)
 
     init(light: UInt32, dark: UInt32) {
         self.init(uiColor: UIColor { traits in
@@ -28,12 +39,32 @@ extension Color {
         default: .mixed
         }
     }
+
+    /// Soft plate colour behind a product drawing or photo, per category.
+    static func plate(_ category: String?) -> Color {
+        switch category {
+        case "headphones", "audio": Color(light: 0xDDE5F0, dark: 0xC3CAD4)
+        case "earbuds": Color(light: 0xE6EAEE, dark: 0xCACED2)
+        case "phones", "phones-tablets": Color(light: 0xE3EADF, dark: 0xC8CEC4)
+        case "tablets": Color(light: 0xE1E6EC, dark: 0xC6CBD0)
+        case "vacuums": Color(light: 0xE4E2EC, dark: 0xC9C7D0)
+        case "coffee", "home": Color(light: 0xEDE3D6, dark: 0xD0C8BC)
+        case "fragrance", "beauty": Color(light: 0xF2E0D9, dark: 0xD4C5BF)
+        case "hair-tools": Color(light: 0xE9DDE9, dark: 0xCDC2CD)
+        default: Color(light: 0xE6E7EB, dark: 0xC9CACF)
+        }
+    }
 }
 
 extension Font {
     /// For people's words: comments and Vouch reviews.
     static func quote(_ style: Font.TextStyle = .body) -> Font {
         .system(style, design: .serif)
+    }
+
+    /// Bricolage Grotesque Bold for big headings. Scales with Dynamic Type.
+    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .largeTitle) -> Font {
+        .custom("BricolageGrotesque-Bold", size: size, relativeTo: style)
     }
 }
 
@@ -50,4 +81,9 @@ extension Sentiment {
 extension Polarity {
     var color: Color { self == .positive ? .positive : .negative }
     var symbol: String { self == .positive ? "plus.circle" : "minus.circle" }
+}
+
+extension LikesTotals {
+    /// Whole-number percent of likes on positive comments.
+    var positivePercent: Int { Int((positiveShare * 100).rounded()) }
 }
