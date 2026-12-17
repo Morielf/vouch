@@ -25,7 +25,7 @@ final class SupabaseService: VouchService {
 
     /// Turns an edge function error body `{ "message": "…" }` into a readable error.
     private func readable(_ error: Error) -> Error {
-        if case let FunctionsError.httpError(code, data) = error {
+        if case let FunctionsError.httpError(_, data) = error {
             struct Body: Decodable { let message: String? }
             if let body = try? JSONDecoder().decode(Body.self, from: data), let message = body.message {
                 return VouchError(message: message)
