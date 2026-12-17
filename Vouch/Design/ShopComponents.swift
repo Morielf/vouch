@@ -33,7 +33,7 @@ struct ProductPlate: View {
     private var drawing: some View {
         Image(systemName: Self.symbol(for: cat))
             .font(.system(size: symbolSize, weight: .regular))
-            .foregroundStyle(Color(hex: 0x1F2229).opacity(0.85))
+            .foregroundStyle(Color.onPlate.opacity(0.85))
     }
 
     static func symbol(for category: String?) -> String {
@@ -200,7 +200,7 @@ struct CategoryChip: View {
         Chip(title: category.name, leading: {
             Image(systemName: ProductPlate.symbol(for: category.slug))
                 .font(.caption)
-                .foregroundStyle(Color(hex: 0x1F2229))
+                .foregroundStyle(Color.onPlate)
                 .frame(width: 24, height: 24)
                 .background(Color.plate(category.slug), in: .circle)
                 .padding(.leading, -8)

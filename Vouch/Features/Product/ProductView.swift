@@ -42,6 +42,7 @@ struct ProductView: View {
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar(.hidden, for: .tabBar)
         .toolbar {
             if let page {
                 ToolbarItem(placement: .topBarTrailing) {

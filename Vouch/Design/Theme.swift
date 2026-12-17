@@ -20,6 +20,8 @@ extension Color {
     static let surface = Color(light: 0xFFFFFF, dark: 0x1B1D23)
     /// Strong fill for selected chips, the Buy bar and primary buttons: ink in light mode, near-white in dark.
     static let ink = Color(light: 0x15171C, dark: 0xF2F3F5)
+    /// Drawings and text on top of a category plate.
+    static let onPlate = Color(light: 0x1F2229, dark: 0xE6E8EC)
     /// Text on top of `ink`.
     static let onInk = Color(light: 0xFFFFFF, dark: 0x15171C)
 
@@ -43,15 +45,15 @@ extension Color {
     /// Soft plate colour behind a product drawing or photo, per category.
     static func plate(_ category: String?) -> Color {
         switch category {
-        case "headphones", "audio": Color(light: 0xDDE5F0, dark: 0xC3CAD4)
-        case "earbuds": Color(light: 0xE6EAEE, dark: 0xCACED2)
-        case "phones", "phones-tablets": Color(light: 0xE3EADF, dark: 0xC8CEC4)
-        case "tablets": Color(light: 0xE1E6EC, dark: 0xC6CBD0)
-        case "vacuums": Color(light: 0xE4E2EC, dark: 0xC9C7D0)
-        case "coffee", "home": Color(light: 0xEDE3D6, dark: 0xD0C8BC)
-        case "fragrance", "beauty": Color(light: 0xF2E0D9, dark: 0xD4C5BF)
-        case "hair-tools": Color(light: 0xE9DDE9, dark: 0xCDC2CD)
-        default: Color(light: 0xE6E7EB, dark: 0xC9CACF)
+        case "headphones", "audio": Color(light: 0xDDE5F0, dark: 0x27303C)
+        case "earbuds": Color(light: 0xE6EAEE, dark: 0x2B3036)
+        case "phones", "phones-tablets": Color(light: 0xE3EADF, dark: 0x29322A)
+        case "tablets": Color(light: 0xE1E6EC, dark: 0x2A3038)
+        case "vacuums": Color(light: 0xE4E2EC, dark: 0x2E2C38)
+        case "coffee", "home": Color(light: 0xEDE3D6, dark: 0x362E25)
+        case "fragrance", "beauty": Color(light: 0xF2E0D9, dark: 0x3A2B27)
+        case "hair-tools": Color(light: 0xE9DDE9, dark: 0x352A35)
+        default: Color(light: 0xE6E7EB, dark: 0x2C2E33)
         }
     }
 }

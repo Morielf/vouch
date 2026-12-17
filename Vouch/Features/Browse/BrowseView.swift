@@ -46,8 +46,8 @@ struct BrowseView: View {
         return ZStack(alignment: .topLeading) {
             Color.plate(c.slug)
             Image(systemName: ProductPlate.symbol(for: c.slug))
-                .font(.system(size: 64))
-                .foregroundStyle(Color(hex: 0x1F2229).opacity(0.85))
+                .font(.system(size: 46))
+                .foregroundStyle(Color.onPlate.opacity(0.85))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(16)
             VStack(alignment: .leading, spacing: 4) {
@@ -57,10 +57,10 @@ struct BrowseView: View {
                     Text(PriceRange.format(min: lo, max: hi, currency: "EUR")).font(.footnote).monospacedDigit()
                 }
             }
-            .foregroundStyle(Color(hex: 0x15171C))
+            .foregroundStyle(Color.onPlate)
             .padding(16)
         }
-        .frame(height: 150)
+        .frame(height: 160)
         .clipShape(.rect(cornerRadius: 24))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(c.name), \(products.count) products")

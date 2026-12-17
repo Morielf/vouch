@@ -42,9 +42,13 @@ struct PriceRange: Codable, Hashable, Sendable {
     static func format(min: Double, max: Double, currency: String) -> String {
         let style = FloatingPointFormatStyle<Double>.Currency(code: currency).precision(.fractionLength(0))
         if min == max { return min.formatted(style) }
-        // "€380–450": currency symbol once.
-        let upper = max.formatted(.number.precision(.fractionLength(0)))
-        return "\(min.formatted(style))–\(upper)"
+        // Currency symbol once, on the side the locale puts it: "€380–450" or "380–450 €".
+        let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
+        let lowerWithSymbol = min.formatted(style)
+        if lowerWithSymbol.first?.isNumber == true {
+            return "\(min.formatted(number))–\(max.formatted(style))"
+        }
+        return "\(lowerWithSymbol)–\(max.formatted(number))"
     }
 }
 
