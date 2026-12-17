@@ -92,6 +92,7 @@
    "name": "Sony WH-1000XM6",
    "brand": "Sony",
    "categoryId": "headphones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/7657b0e3-1af9-4f5d-8624-60d0bb492a31.webp",
    "price": {
     "min": 380,
     "max": 450,
@@ -120,6 +121,7 @@
    "name": "Bose QuietComfort Ultra Headphones",
    "brand": "Bose",
    "categoryId": "headphones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/6ee0013d-d82a-411c-b66a-22dbf1c91fe8.webp",
    "price": {
     "min": 330,
     "max": 400,
@@ -148,6 +150,7 @@
    "name": "Sennheiser Momentum 4",
    "brand": "Sennheiser",
    "categoryId": "headphones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/f6e25258-5424-4249-8c22-bad8444aaa62.webp",
    "price": {
     "min": 230,
     "max": 300,
@@ -176,6 +179,7 @@
    "name": "Soundcore Space One",
    "brand": "Anker",
    "categoryId": "headphones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/1734e4c0-6b04-41a5-a2f7-62cdc1319e1e.webp",
    "price": {
     "min": 80,
     "max": 100,
@@ -204,6 +208,7 @@
    "name": "AirPods Pro 3",
    "brand": "Apple",
    "categoryId": "earbuds",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/9bcb45d7-9de7-440e-98bf-4af8d53e3b2d.webp",
    "price": {
     "min": 230,
     "max": 280,
@@ -232,6 +237,7 @@
    "name": "Samsung Galaxy Buds3 Pro",
    "brand": "Samsung",
    "categoryId": "earbuds",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/7f483158-2eff-4bd0-ad1f-ca78b6beccf0.webp",
    "price": {
     "min": 170,
     "max": 230,
@@ -260,6 +266,7 @@
    "name": "Nothing Ear",
    "brand": "Nothing",
    "categoryId": "earbuds",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/b4ecbe0b-3cd7-4ac6-b5f8-9ec84b4d261c.webp",
    "price": {
     "min": 110,
     "max": 150,
@@ -288,6 +295,7 @@
    "name": "iPhone 17",
    "brand": "Apple",
    "categoryId": "phones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/d3dd684b-b820-415a-b21b-00ebd0006466.webp",
    "price": {
     "min": 900,
     "max": 1000,
@@ -316,6 +324,7 @@
    "name": "Google Pixel 10",
    "brand": "Google",
    "categoryId": "phones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/0cf89354-d57d-41b4-9bf1-8041fa4363f9.webp",
    "price": {
     "min": 750,
     "max": 900,
@@ -344,6 +353,7 @@
    "name": "Samsung Galaxy S26",
    "brand": "Samsung",
    "categoryId": "phones",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/700cb515-7285-47c1-9e5c-5356f4e1122e.webp",
    "price": {
     "min": 850,
     "max": 950,
@@ -372,6 +382,7 @@
    "name": "iPad Air (M3)",
    "brand": "Apple",
    "categoryId": "tablets",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/48b5711b-da8a-4856-8a85-a998a5382856.webp",
    "price": {
     "min": 650,
     "max": 750,
@@ -400,6 +411,7 @@
    "name": "Samsung Galaxy Tab S10",
    "brand": "Samsung",
    "categoryId": "tablets",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/5bf37c75-1d5a-48c2-bf1b-05c7549979d3.webp",
    "price": {
     "min": 700,
     "max": 850,
@@ -428,6 +440,7 @@
    "name": "Roborock S8 MaxV Ultra",
    "brand": "Roborock",
    "categoryId": "vacuums",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/1a62cc94-769b-4b4e-bd40-7af79d1a8d7c.webp",
    "price": {
     "min": 1000,
     "max": 1300,
@@ -456,6 +469,7 @@
    "name": "eufy X10 Pro Omni",
    "brand": "eufy",
    "categoryId": "vacuums",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/1d7394a4-3b3c-4e92-9497-9ceed810072d.webp",
    "price": {
     "min": 450,
     "max": 600,
@@ -484,6 +498,7 @@
    "name": "iRobot Roomba Combo j9+",
    "brand": "iRobot",
    "categoryId": "vacuums",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/aaa4fbc5-e130-4c06-a1f1-40778eec3d92.webp",
    "price": {
     "min": 600,
     "max": 800,
@@ -512,6 +527,7 @@
    "name": "De'Longhi Magnifica Evo",
    "brand": "De'Longhi",
    "categoryId": "coffee",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/0c054a29-3e88-4a5e-a494-757984d07384.webp",
    "price": {
     "min": 350,
     "max": 450,
@@ -540,6 +556,7 @@
    "name": "Sage Barista Express",
    "brand": "Sage",
    "categoryId": "coffee",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/55eae6fc-c92d-47fc-88b4-6e52aaa3c311.webp",
    "price": {
     "min": 550,
     "max": 650,
@@ -568,6 +585,7 @@
    "name": "Nespresso Vertuo Pop",
    "brand": "Nespresso",
    "categoryId": "coffee",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/e9f8efca-d4db-498b-bef6-f2b0ee8c332c.webp",
    "price": {
     "min": 70,
     "max": 100,
@@ -596,6 +614,7 @@
    "name": "Dior Sauvage Eau de Parfum",
    "brand": "Dior",
    "categoryId": "fragrance",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/d6c4a9cc-83e6-472a-9d0f-169160fe306f.webp",
    "price": {
     "min": 90,
     "max": 140,
@@ -624,6 +643,7 @@
    "name": "YSL Libre Eau de Parfum",
    "brand": "YSL",
    "categoryId": "fragrance",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/bc2e5939-468b-485c-b4b9-2329331c437c.webp",
    "price": {
     "min": 80,
     "max": 130,
@@ -652,6 +672,7 @@
    "name": "Lattafa Khamrah",
    "brand": "Lattafa",
    "categoryId": "fragrance",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/046cdb9a-ccd2-4a6c-bb70-db981224f58d.webp",
    "price": {
     "min": 25,
     "max": 40,
@@ -680,6 +701,7 @@
    "name": "Dyson Airwrap Multi-styler",
    "brand": "Dyson",
    "categoryId": "hair-tools",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/42a7d44e-7c47-4c15-ac9e-6a1063b18f40.webp",
    "price": {
     "min": 450,
     "max": 550,
@@ -708,6 +730,7 @@
    "name": "Shark FlexStyle",
    "brand": "Shark",
    "categoryId": "hair-tools",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/384436a8-d3b9-4dd5-8308-f6b094dce9e7.webp",
    "price": {
     "min": 220,
     "max": 300,
@@ -736,6 +759,7 @@
    "name": "Dyson Supersonic",
    "brand": "Dyson",
    "categoryId": "hair-tools",
+   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/7fcd1cbd-c54b-4f9e-b2fd-6e3979cf92c8.webp",
    "price": {
     "min": 350,
     "max": 450,

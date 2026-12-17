@@ -4,6 +4,7 @@ import SwiftUI
 
 /// A product photo when there is one, otherwise a simple drawing (SF Symbol) on the category plate.
 struct ProductPlate: View {
+    @Environment(\.colorScheme) private var colorScheme
     let product: ProductSummary?
     var category: String? = nil
     var symbolSize: CGFloat = 54
@@ -17,7 +18,15 @@ struct ProductPlate: View {
             if let url = product?.imageURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
-                        image.resizable().scaledToFit().padding(symbolSize * 0.25)
+                        // Shop photos usually sit on white. In light mode, multiply blends the white
+                        // into the plate colour; in dark mode the photo gets a soft rounded card instead.
+                        image.resizable().scaledToFit()
+                            .clipShape(.rect(cornerRadius: colorScheme == .dark ? symbolSize * 0.2 : 0))
+                            .blendMode(colorScheme == .dark ? .normal : .multiply)
+                            .brightness(colorScheme == .dark ? -0.06 : 0)
+                            .padding(symbolSize * 0.3)
+                    } else if phase.error == nil {
+                        ProgressView().opacity(0.5)
                     } else {
                         drawing
                     }

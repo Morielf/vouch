@@ -10,6 +10,35 @@
 // Run:  node tools/catalogue.mjs
 
 import { writeFileSync } from 'node:fs';
+
+// Real photos found by the refresh-images function and stored in the vouch Supabase project (Storage bucket product-images).
+const IMAGE_BASE = 'https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/';
+const IMAGES = {
+  "airpods-pro-3": "9bcb45d7-9de7-440e-98bf-4af8d53e3b2d",
+  "bose-qc-ultra": "6ee0013d-d82a-411c-b66a-22dbf1c91fe8",
+  "breville-barista-express": "55eae6fc-c92d-47fc-88b4-6e52aaa3c311",
+  "delonghi-magnifica-evo": "0c054a29-3e88-4a5e-a494-757984d07384",
+  "dior-sauvage-edp": "d6c4a9cc-83e6-472a-9d0f-169160fe306f",
+  "dyson-airwrap": "42a7d44e-7c47-4c15-ac9e-6a1063b18f40",
+  "dyson-supersonic": "7fcd1cbd-c54b-4f9e-b2fd-6e3979cf92c8",
+  "eufy-x10-pro": "1d7394a4-3b3c-4e92-9497-9ceed810072d",
+  "galaxy-buds-3-pro": "7f483158-2eff-4bd0-ad1f-ca78b6beccf0",
+  "galaxy-s26": "700cb515-7285-47c1-9e5c-5356f4e1122e",
+  "galaxy-tab-s10": "5bf37c75-1d5a-48c2-bf1b-05c7549979d3",
+  "ipad-air-m3": "48b5711b-da8a-4856-8a85-a998a5382856",
+  "iphone-17": "d3dd684b-b820-415a-b21b-00ebd0006466",
+  "irobot-roomba-combo": "aaa4fbc5-e130-4c06-a1f1-40778eec3d92",
+  "lattafa-khamrah": "046cdb9a-ccd2-4a6c-bb70-db981224f58d",
+  "nespresso-vertuo-pop": "e9f8efca-d4db-498b-bef6-f2b0ee8c332c",
+  "nothing-ear": "b4ecbe0b-3cd7-4ac6-b5f8-9ec84b4d261c",
+  "pixel-10": "0cf89354-d57d-41b4-9bf1-8041fa4363f9",
+  "roborock-s8-maxv": "1a62cc94-769b-4b4e-bd40-7af79d1a8d7c",
+  "sennheiser-momentum-4": "f6e25258-5424-4249-8c22-bad8444aaa62",
+  "shark-flexstyle": "384436a8-d3b9-4dd5-8308-f6b094dce9e7",
+  "sony-wh-1000xm6": "7657b0e3-1af9-4f5d-8624-60d0bb492a31",
+  "soundcore-space-one": "1734e4c0-6b04-41a5-a2f7-62cdc1319e1e",
+  "ysl-libre-edp": "bc2e5939-468b-485c-b4b9-2329331c437c"
+};
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -209,6 +238,7 @@ function sampleJSON() {
     categories: categories.map(c => ({ id: c.slug, slug: c.slug, name: c.name, symbol: c.symbol, parentId: c.parent })),
     products: products.map(p => ({
       id: p.slug, name: p.name, brand: p.brand, categoryId: p.category,
+      imageURL: IMAGES[p.slug] ? IMAGE_BASE + IMAGES[p.slug] + '.webp' : null,
       price: { min: p.priceMin, max: p.priceMax, currency: 'EUR', source: 'catalogue', checkedAt: '2026-12-16T00:00:00Z' },
       likes: p.likes,
       topPraise: p.praise, topComplaint: p.complaint,
