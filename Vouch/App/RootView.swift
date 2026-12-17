@@ -15,9 +15,6 @@ struct RootView: View {
             Tab("Saved", systemImage: "bookmark", value: AppTab.saved) {
                 SavedView()
             }
-            Tab(value: AppTab.search, role: .search) {
-                SearchView()
-            }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .sheet(isPresented: $store.showSettings) {

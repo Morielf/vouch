@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case home, browse, saved, search
+    case home, browse, saved
 }
 
 enum Appearance: String, CaseIterable, Identifiable {
@@ -66,11 +66,10 @@ final class AppStore {
         }
         local = LocalStore.load()
         appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
-        // For screenshots and testing: launch with `-VouchTab browse` (home, browse, saved, search).
+        // For screenshots and testing: launch with `-VouchTab browse` (home, browse, saved).
         switch UserDefaults.standard.string(forKey: "VouchTab") {
         case "browse": selectedTab = .browse
         case "saved": selectedTab = .saved
-        case "search": selectedTab = .search
         default: break
         }
     }
