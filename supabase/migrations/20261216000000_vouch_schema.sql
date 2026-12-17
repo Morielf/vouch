@@ -1,8 +1,8 @@
 -- Vouch schema v1
--- Tables: categories, products, source_comments, product_insights, vouch_reviews, review_helpful,
---         reports, stores, product_offers, saved_products, saved_stores, profiles.
+-- Tables: categories, products, source_comments, product_insights, vouch_reviews, stores, product_offers.
+-- No accounts: nothing here belongs to a person. Saves, likes and the person's own reviews stay on the phone.
 -- The app reads through the RPC functions at the bottom, which return camelCase JSON.
--- Writes that need checks (search, reviews) go through edge functions using the service role.
+-- Writes (search, photos, prices) go through edge functions using the service role.
 
 create extension if not exists pg_trgm;
 
@@ -70,88 +70,23 @@ create table public.product_insights (
   updated_at timestamptz not null default now()
 );
 
--- ---------- People ----------
-create table public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  display_name text not null default 'Vouch user',
-  created_at timestamptz not null default now()
-);
-
--- Create a profile when someone signs up (Sign in with Apple).
-create or replace function public.handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.profiles (id, display_name)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', 'Vouch user'))
-  on conflict (id) do nothing;
-  return new;
-end $$;
-create trigger on_auth_user_created after insert on auth.users
-  for each row execute function public.handle_new_user();
-
 -- ---------- Vouch reviews ----------
--- status: visible | hidden. Moderation runs in the submit-review edge function before insert,
--- and 3 reports from different people hide a review automatically.
+-- Not written by the app in the TestFlight version (reviews stay on the phone). Kept so the read
+-- model and AI analysis are ready for shared reviews later. status: visible | hidden.
 create table public.vouch_reviews (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  author text,
   body text not null check (char_length(body) between 20 and 2000),
   ownership text not null check (ownership in ('owns','owned','tried')),
   sentiment text check (sentiment in ('positive','negative','mixed')),
   helpful_count int not null default 0,
   status text not null default 'visible' check (status in ('visible','hidden')),
   moderation jsonb not null default '{}',
-  created_at timestamptz not null default now(),
-  unique (product_id, user_id)
+  created_at timestamptz not null default now()
 );
 
-create table public.review_helpful (
-  review_id uuid references public.vouch_reviews(id) on delete cascade,
-  user_id uuid references auth.users(id) on delete cascade default auth.uid(),
-  created_at timestamptz not null default now(),
-  primary key (review_id, user_id)
-);
-
-create or replace function public.bump_helpful() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if tg_op = 'INSERT' then
-    update vouch_reviews set helpful_count = helpful_count + 1 where id = new.review_id;
-  else
-    update vouch_reviews set helpful_count = greatest(helpful_count - 1, 0) where id = old.review_id;
-  end if;
-  return null;
-end $$;
-create trigger review_helpful_count after insert or delete on public.review_helpful
-  for each row execute function public.bump_helpful();
-
--- target_type: review | keyword | comment
-create table public.reports (
-  id uuid primary key default gen_random_uuid(),
-  target_type text not null check (target_type in ('review','keyword','comment')),
-  target_id text not null,
-  reason text,
-  user_id uuid not null references auth.users(id) on delete cascade default auth.uid(),
-  created_at timestamptz not null default now(),
-  unique (target_type, target_id, user_id)
-);
-
-create or replace function public.auto_hide_reported() returns trigger
-language plpgsql security definer set search_path = public as $$
-begin
-  if new.target_type = 'review' and
-     (select count(*) from reports where target_type = 'review' and target_id = new.target_id) >= 3 then
-    update vouch_reviews
-       set status = 'hidden', moderation = moderation || jsonb_build_object('hiddenBy', 'reports', 'hiddenAt', now())
-     where id = new.target_id::uuid;
-  end if;
-  return null;
-end $$;
-create trigger reports_auto_hide after insert on public.reports
-  for each row execute function public.auto_hide_reported();
-
--- ---------- Stores and saved items ----------
+-- ---------- Stores ----------
 -- search_url uses {q} for the product name. Affiliate tags are added by the app from its config.
 create table public.stores (
   id uuid primary key default gen_random_uuid(),
@@ -172,32 +107,14 @@ create table public.product_offers (
   primary key (product_id, store_slug)
 );
 
-create table public.saved_products (
-  user_id uuid references auth.users(id) on delete cascade default auth.uid(),
-  product_id uuid references public.products(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  primary key (user_id, product_id)
-);
-
-create table public.saved_stores (
-  user_id uuid references auth.users(id) on delete cascade default auth.uid(),
-  store_slug text references public.stores(slug) on delete cascade,
-  primary key (user_id, store_slug)
-);
-
 -- ---------- Row level security ----------
 alter table public.categories enable row level security;
 alter table public.products enable row level security;
 alter table public.source_comments enable row level security;
 alter table public.product_insights enable row level security;
-alter table public.profiles enable row level security;
 alter table public.vouch_reviews enable row level security;
-alter table public.review_helpful enable row level security;
-alter table public.reports enable row level security;
 alter table public.stores enable row level security;
 alter table public.product_offers enable row level security;
-alter table public.saved_products enable row level security;
-alter table public.saved_stores enable row level security;
 
 create policy "read catalogue" on public.categories for select using (true);
 create policy "read products" on public.products for select using (true);
@@ -205,15 +122,8 @@ create policy "read comments" on public.source_comments for select using (true);
 create policy "read insights" on public.product_insights for select using (true);
 create policy "read stores" on public.stores for select using (true);
 create policy "read offers" on public.product_offers for select using (true);
-create policy "read visible reviews" on public.vouch_reviews for select using (status = 'visible' or user_id = auth.uid());
--- No insert policy on vouch_reviews: reviews are written by the submit-review function after moderation.
-create policy "delete own review" on public.vouch_reviews for delete using (user_id = auth.uid());
-create policy "own profile" on public.profiles for select using (id = auth.uid());
-create policy "update own profile" on public.profiles for update using (id = auth.uid());
-create policy "own helpful" on public.review_helpful for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "file report" on public.reports for insert with check (user_id = auth.uid());
-create policy "own saved products" on public.saved_products for all using (user_id = auth.uid()) with check (user_id = auth.uid());
-create policy "own saved stores" on public.saved_stores for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "read visible reviews" on public.vouch_reviews for select using (status = 'visible');
+-- No insert, update or delete policies anywhere: only edge functions (service role) write.
 
 -- ---------- Read model ----------
 -- Likes split counts YouTube, Bluesky and Stack Exchange (Hacker News has no comment scores)
@@ -275,25 +185,6 @@ language sql stable as $$
       or p.category_slug in (select slug from public.categories where parent_slug = p_category)
 $$;
 
--- Budget: top 10 in a category whose price range overlaps the chosen range.
--- p_sort: 'praised' (most liked positive comments) | 'fewest_complaints' (highest positive share).
-create or replace function public.budget_top10(p_category text, p_min numeric, p_max numeric, p_sort text default 'praised')
-returns jsonb language sql stable as $$
-  select coalesce(jsonb_agg(j order by rnk), '[]') from (
-    select public.product_summary_json(p, s) as j,
-      row_number() over (order by
-        case when p_sort = 'fewest_complaints'
-             then coalesce(s.positive,0)::float / nullif(coalesce(s.positive,0) + coalesce(s.negative,0), 0)
-             else coalesce(s.positive,0) end desc nulls last, p.name) as rnk
-      from public.products p
-      left join public.product_stats s on s.product_id = p.id
-     where (p.category_slug = p_category
-            or p.category_slug in (select slug from public.categories where parent_slug = p_category))
-       and p.price_min is not null
-       and p.price_min <= p_max and p.price_max >= p_min
-  ) t where rnk <= 10
-$$;
-
 create or replace function public.search_products(p_query text) returns jsonb
 language sql stable as $$
   select coalesce(jsonb_agg(public.product_summary_json(p, s) order by similarity(p.name, p_query) desc), '[]')
@@ -336,10 +227,10 @@ language sql stable as $$
       from (select *, row_number() over (partition by platform order by metric desc) rn
               from public.source_comments where product_id = p.id) c where c.rn <= 10),
     'reviews', (select coalesce(jsonb_agg(jsonb_build_object(
-        'id', r.id, 'author', pr.display_name, 'text', r.body, 'ownership', r.ownership,
+        'id', r.id, 'author', r.author, 'text', r.body, 'ownership', r.ownership,
         'helpful', r.helpful_count, 'sentiment', r.sentiment, 'createdAt', r.created_at,
-        'isMine', r.user_id = auth.uid()) order by r.helpful_count desc, r.created_at desc), '[]')
-      from public.vouch_reviews r left join public.profiles pr on pr.id = r.user_id
+        'isMine', false) order by r.helpful_count desc, r.created_at desc), '[]')
+      from public.vouch_reviews r
       where r.product_id = p.id and r.status = 'visible'),
     'offers', (select coalesce(jsonb_agg(jsonb_build_object('storeId', o.store_slug, 'url', o.url,
         'priceMin', o.price_min, 'priceMax', o.price_max)), '[]')
@@ -347,16 +238,4 @@ language sql stable as $$
   )
   from public.products p left join public.product_stats s on s.product_id = p.id
   where p.id = p_id
-$$;
-
--- Saved products and stores for the signed-in user.
-create or replace function public.my_saved() returns jsonb
-language sql stable as $$
-  select jsonb_build_object(
-    'products', (select coalesce(jsonb_agg(public.product_summary_json(p, s) order by sp.created_at desc), '[]')
-                   from public.saved_products sp join public.products p on p.id = sp.product_id
-                   left join public.product_stats s on s.product_id = p.id
-                  where sp.user_id = auth.uid()),
-    'storeIds', (select coalesce(jsonb_agg(store_slug), '[]') from public.saved_stores where user_id = auth.uid())
-  )
 $$;

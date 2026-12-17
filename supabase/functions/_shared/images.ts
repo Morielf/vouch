@@ -19,6 +19,8 @@ type Product = { id: string; name: string; brand: string | null; gtin?: string |
 
 export async function findProductImage(db: SupabaseClient, p: Product): Promise<ImageResult> {
   const providers = (env('IMAGE_PROVIDERS', 'icecat,google_shopping') ?? '').split(',').map(s => s.trim());
+  // No keys yet: leave the product unchecked so it's looked up once keys are added.
+  if (!env('SERPAPI_KEY') && !env('ICECAT_USER')) return { status: 'skipped', note: 'No SERPAPI_KEY or ICECAT_USER set' };
   let found: { url: string; source: string; credit: string } | null = null;
   let price: { min: number; max: number } | undefined;
   const notes: string[] = [];
