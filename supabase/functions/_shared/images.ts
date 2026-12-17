@@ -1,7 +1,7 @@
 // Finds one real photo for a product and stores it in Supabase Storage.
 //   1. Icecat Open Catalog: licensed manufacturer images. Needs ICECAT_USER and the product's GTIN/EAN.
 //      https://iceclog.com/manual-for-icecat-json-product-requests/
-//   2. SerpApi Google Shopping: the photo of the first offer whose title matches the product.
+//   2. SerpApi Google Shopping: the best-matching offer (same model, no kits), then its catalogue photo.
 //      Needs SERPAPI_KEY (250 free searches a month). The same call also gives a price range.
 // Never scrapes Google Images or shop pages. Each product is looked up once (image_checked_at).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
@@ -91,19 +91,38 @@ async function fromGoogleShopping(name: string): Promise<{ image?: string; shop?
     const hits = words.filter(w => t.includes(w)).length;
     if (hits < Math.ceil(words.length * 0.6)) return null;
     const extra = variants.filter(v => new RegExp(`\\b${v}\\b`).test(t) && !new RegExp(`\\b${v}\\b`).test(query)).length;
-    return { r, score: hits * 2 - extra * 5 - String(r.title ?? '').length / 100 };
+    // Results tied to Google's product catalogue usually carry the maker's own photo on white.
+    const catalogue = r.immersive_product_page_token || r.product_id || r.multiple_sources ? 1 : 0;
+    return { r, score: hits * 2 - extra * 5 + catalogue * 1.5 - String(r.title ?? '').length / 100 };
   }).filter(Boolean) as { r: any; score: number }[];
   const matching = scored.filter(s => s.score > 0).map(s => s.r);
   if (matching.length === 0) return null;
   const withImage = scored.filter(s => s.score > 0 && (s.r.serpapi_thumbnail || s.r.thumbnail))
     .sort((a, b) => b.score - a.score)[0]?.r;
+  // The shop's thumbnail is small and often a seller's own photo. The catalogue page has the main
+  // product photos at a larger size, so use its first one when we can (one more search).
+  let image: string | undefined = withImage ? (withImage.serpapi_thumbnail ?? withImage.thumbnail) : undefined;
+  const best = scored.filter(s => s.score > 0 && s.r.immersive_product_page_token).sort((a, b) => b.score - a.score)[0]?.r;
+  if (best) {
+    const big = await catalogueImage(best.immersive_product_page_token, key).catch(() => null);
+    if (big) image = big;
+  }
   const prices = matching.map((r: any) => r.extracted_price).filter((n: unknown) => typeof n === 'number').sort((a: number, b: number) => a - b);
   const trimmed = prices.length >= 5 ? prices.slice(1, -1) : prices;
   return {
-    image: withImage ? (withImage.serpapi_thumbnail ?? withImage.thumbnail) : undefined,
-    shop: withImage?.source,
+    image,
+    shop: best?.source ?? withImage?.source,
     price: trimmed.length ? { min: trimmed[0], max: trimmed[trimmed.length - 1] } : undefined,
   };
+}
+
+async function catalogueImage(token: string, key: string): Promise<string | null> {
+  const res = await fetch(`https://serpapi.com/search.json?engine=google_immersive_product&page_token=${encodeURIComponent(token)}&api_key=${key}`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  const thumbs: unknown[] = data?.product_results?.thumbnails ?? [];
+  const first = thumbs.find(t => typeof t === 'string') as string | undefined;
+  return first ?? null;
 }
 
 async function rehost(db: SupabaseClient, productId: string, url: string): Promise<string | null> {
