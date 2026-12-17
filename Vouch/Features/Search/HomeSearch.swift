@@ -105,6 +105,13 @@ struct HomeSearch: View {
             .buttonBorderShape(.capsule)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
+            if store.recentSearches.isEmpty {
+                Divider()
+                Text("Type a product name or brand, or paste a link from a shop.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             ForEach(store.recentSearches, id: \.self) { q in
                 Divider().padding(.leading, 52)
                 HStack(spacing: 0) {
