@@ -26,7 +26,7 @@ const IMAGES = {
   "galaxy-s26": "700cb515-7285-47c1-9e5c-5356f4e1122e",
   "galaxy-tab-s10": "5bf37c75-1d5a-48c2-bf1b-05c7549979d3",
   "ipad-air-m3": "48b5711b-da8a-4856-8a85-a998a5382856",
-  "iphone-17": "d3dd684b-b820-415a-b21b-00ebd0006466",
+  // iphone-17: Google Shopping only had a wrong photo (an older one-camera iPhone), so it shows the drawing.
   "irobot-roomba-combo": "aaa4fbc5-e130-4c06-a1f1-40778eec3d92",
   "lattafa-khamrah": "046cdb9a-ccd2-4a6c-bb70-db981224f58d",
   "nespresso-vertuo-pop": "e9f8efca-d4db-498b-bef6-f2b0ee8c332c",

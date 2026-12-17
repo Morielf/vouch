@@ -295,7 +295,7 @@
    "name": "iPhone 17",
    "brand": "Apple",
    "categoryId": "phones",
-   "imageURL": "https://usvjxlmbpgfnamwxpwkt.supabase.co/storage/v1/object/public/product-images/d3dd684b-b820-415a-b21b-00ebd0006466.webp",
+   "imageURL": null,
    "price": {
     "min": 900,
     "max": 1000,

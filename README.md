@@ -109,13 +109,15 @@ The database migration still has tables for accounts (profiles, saved items, rev
 Each product gets one real photo, looked up once on the server and copied into the public `product-images` storage bucket (the app just shows `imageURL`, with a drawing on a coloured plate when there is none):
 
 1. **Icecat Open Catalog** (free account, licensed manufacturer images). Needs the product's GTIN/EAN in `products.gtin`. Set `ICECAT_USER`.
-2. **SerpApi Google Shopping** (`SERPAPI_KEY`, 250 free searches a month). Photo of the first matching offer; the same search also fills a price range for new products. These are shop photos, so check the shops' terms before a public launch.
+2. **SerpApi Google Shopping** (`SERPAPI_KEY`, 250 free searches a month). Picks the best-matching offer (same model, no Pro/Max or kits unless searched) and uses its catalogue photo, which costs one more search; the same search also fills a price range for new products. These are shop photos, so check the shops' terms before a public launch.
 
 New products are looked up inside `search`. For the existing catalogue run `refresh-images` once (10 per call):
 
 ```sh
 curl -X POST https://<ref>.supabase.co/functions/v1/refresh-images -H "Authorization: Bearer <service role key>"
 ```
+
+**Wrong photo?** Google's catalogue is sometimes wrong (the iPhone 17 entry showed an older one-camera iPhone). Upload the right file to the `product-images` bucket in the dashboard, then run `update products set image_url = '<public url>', image_source = 'manual', image_checked_at = now() where id = '<id>';` The lookup never touches a product that has `image_checked_at` set. To show the drawing instead, set `image_url = null, image_source = 'none'`.
 
 Amazon photos need the Amazon Creators API (opens after 10 qualifying sales in 30 days). An Associates tag alone only adds your tag to links; it doesn't give photos, and Amazon doesn't allow copying its images without the API.
 
