@@ -1,0 +1,19 @@
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+build/
+.swiftpm/
+Package.resolved
+
+# Secrets
+Config/Secrets.xcconfig
+supabase/.env
+supabase/.temp/
+supabase/.branches/
+
+# Tools
+node_modules/
+deno.lock
+.DS_Store

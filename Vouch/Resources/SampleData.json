@@ -1,0 +1,1854 @@
+{
+ "note": "Sample data for demo mode. Prices are sample EUR ranges and every comment is invented.",
+ "categories": [
+  {
+   "id": "audio",
+   "slug": "audio",
+   "name": "Audio",
+   "symbol": "headphones",
+   "parentId": null
+  },
+  {
+   "id": "headphones",
+   "slug": "headphones",
+   "name": "Headphones",
+   "symbol": "headphones",
+   "parentId": "audio"
+  },
+  {
+   "id": "earbuds",
+   "slug": "earbuds",
+   "name": "Earbuds",
+   "symbol": "earbuds",
+   "parentId": "audio"
+  },
+  {
+   "id": "phones-tablets",
+   "slug": "phones-tablets",
+   "name": "Phones & tablets",
+   "symbol": "iphone",
+   "parentId": null
+  },
+  {
+   "id": "phones",
+   "slug": "phones",
+   "name": "Phones",
+   "symbol": "iphone",
+   "parentId": "phones-tablets"
+  },
+  {
+   "id": "tablets",
+   "slug": "tablets",
+   "name": "Tablets",
+   "symbol": "ipad",
+   "parentId": "phones-tablets"
+  },
+  {
+   "id": "home",
+   "slug": "home",
+   "name": "Home",
+   "symbol": "house",
+   "parentId": null
+  },
+  {
+   "id": "vacuums",
+   "slug": "vacuums",
+   "name": "Robot vacuums",
+   "symbol": "fan",
+   "parentId": "home"
+  },
+  {
+   "id": "coffee",
+   "slug": "coffee",
+   "name": "Coffee machines",
+   "symbol": "cup.and.saucer",
+   "parentId": "home"
+  },
+  {
+   "id": "beauty",
+   "slug": "beauty",
+   "name": "Beauty",
+   "symbol": "sparkles",
+   "parentId": null
+  },
+  {
+   "id": "fragrance",
+   "slug": "fragrance",
+   "name": "Fragrance",
+   "symbol": "drop",
+   "parentId": "beauty"
+  },
+  {
+   "id": "hair-tools",
+   "slug": "hair-tools",
+   "name": "Hair tools",
+   "symbol": "wind",
+   "parentId": "beauty"
+  }
+ ],
+ "products": [
+  {
+   "id": "sony-wh-1000xm6",
+   "name": "Sony WH-1000XM6",
+   "brand": "Sony",
+   "categoryId": "headphones",
+   "price": {
+    "min": 380,
+    "max": 450,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 8900,
+    "negative": 2700,
+    "mixed": 900
+   },
+   "topPraise": {
+    "text": "Wore them on a 14 hour flight. Comfort is the real upgrade. Battery was still at 40% when we landed.",
+    "likes": 3140,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The hinge started creaking around month four, so keep the receipt.",
+    "likes": 4812,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "bose-qc-ultra",
+   "name": "Bose QuietComfort Ultra Headphones",
+   "brand": "Bose",
+   "categoryId": "headphones",
+   "price": {
+    "min": 330,
+    "max": 400,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 6100,
+    "negative": 2300,
+    "mixed": 700
+   },
+   "topPraise": {
+    "text": "Still the most comfortable noise cancelling I have worn. I forget they are on.",
+    "likes": 2210,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Spatial audio mode drains the battery fast, I keep it off.",
+    "likes": 1320,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "sennheiser-momentum-4",
+   "name": "Sennheiser Momentum 4",
+   "brand": "Sennheiser",
+   "categoryId": "headphones",
+   "price": {
+    "min": 230,
+    "max": 300,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 4300,
+    "negative": 1100,
+    "mixed": 500
+   },
+   "topPraise": {
+    "text": "Sixty hours of battery is not marketing. I charge them twice a month.",
+    "likes": 1870,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The ear cups get warm after an hour in summer.",
+    "likes": 640,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "soundcore-space-one",
+   "name": "Soundcore Space One",
+   "brand": "Anker",
+   "categoryId": "headphones",
+   "price": {
+    "min": 80,
+    "max": 100,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 3600,
+    "negative": 1300,
+    "mixed": 400
+   },
+   "topPraise": {
+    "text": "For under a hundred euros the noise cancelling is shockingly good on the train.",
+    "likes": 1520,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Call quality is poor outside, people said I sounded far away.",
+    "likes": 890,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "airpods-pro-3",
+   "name": "AirPods Pro 3",
+   "brand": "Apple",
+   "categoryId": "earbuds",
+   "price": {
+    "min": 230,
+    "max": 280,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 11800,
+    "negative": 3900,
+    "mixed": 1200
+   },
+   "topPraise": {
+    "text": "Hearing aid mode genuinely helped my dad. That alone made them worth it.",
+    "likes": 5200,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Left bud started crackling after eight months, second pair under warranty.",
+    "likes": 2100,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "galaxy-buds-3-pro",
+   "name": "Samsung Galaxy Buds3 Pro",
+   "brand": "Samsung",
+   "categoryId": "earbuds",
+   "price": {
+    "min": 170,
+    "max": 230,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 3100,
+    "negative": 1800,
+    "mixed": 500
+   },
+   "topPraise": {
+    "text": "With a Samsung phone the seamless switching between devices just works.",
+    "likes": 1150,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The stem design falls out of my ears when I run.",
+    "likes": 980,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "nothing-ear",
+   "name": "Nothing Ear",
+   "brand": "Nothing",
+   "categoryId": "earbuds",
+   "price": {
+    "min": 110,
+    "max": 150,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 2400,
+    "negative": 900,
+    "mixed": 400
+   },
+   "topPraise": {
+    "text": "Best sounding earbuds I have had at this price, and the case is fun to fidget with.",
+    "likes": 760,
+    "platform": "bluesky"
+   },
+   "topComplaint": {
+    "text": "Noise cancelling is fine, not great. Planes are still loud.",
+    "likes": 540,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "iphone-17",
+   "name": "iPhone 17",
+   "brand": "Apple",
+   "categoryId": "phones",
+   "price": {
+    "min": 900,
+    "max": 1000,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 14200,
+    "negative": 5300,
+    "mixed": 2100
+   },
+   "topPraise": {
+    "text": "The 120Hz screen finally on the base model. Scrolling feels like a Pro now.",
+    "likes": 6400,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Still slow charging compared to Android phones at this price.",
+    "likes": 2900,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "pixel-10",
+   "name": "Google Pixel 10",
+   "brand": "Google",
+   "categoryId": "phones",
+   "price": {
+    "min": 750,
+    "max": 900,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 8100,
+    "negative": 4200,
+    "mixed": 1300
+   },
+   "topPraise": {
+    "text": "Photos of my kids indoors are sharper than anything I had before.",
+    "likes": 3300,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Gets warm during video calls and the battery drops quickly.",
+    "likes": 2500,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "galaxy-s26",
+   "name": "Samsung Galaxy S26",
+   "brand": "Samsung",
+   "categoryId": "phones",
+   "price": {
+    "min": 850,
+    "max": 950,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 7000,
+    "negative": 3100,
+    "mixed": 1500
+   },
+   "topPraise": {
+    "text": "Seven years of updates means this is the last phone I buy for a long time.",
+    "likes": 2700,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The default apps are cluttered, took me an hour to clean it up.",
+    "likes": 1600,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "ipad-air-m3",
+   "name": "iPad Air (M3)",
+   "brand": "Apple",
+   "categoryId": "tablets",
+   "price": {
+    "min": 650,
+    "max": 750,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 5200,
+    "negative": 1700,
+    "mixed": 600
+   },
+   "topPraise": {
+    "text": "Replaced my laptop for university notes. Battery lasts a full day of lectures.",
+    "likes": 2100,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The base storage fills up fast if you download offline video.",
+    "likes": 1250,
+    "platform": "stackexchange"
+   }
+  },
+  {
+   "id": "galaxy-tab-s10",
+   "name": "Samsung Galaxy Tab S10",
+   "brand": "Samsung",
+   "categoryId": "tablets",
+   "price": {
+    "min": 700,
+    "max": 850,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 2900,
+    "negative": 2100,
+    "mixed": 700
+   },
+   "topPraise": {
+    "text": "The pen comes in the box and it feels like real paper with a matte protector.",
+    "likes": 980,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Many Android apps still look like stretched phone apps.",
+    "likes": 1430,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "roborock-s8-maxv",
+   "name": "Roborock S8 MaxV Ultra",
+   "brand": "Roborock",
+   "categoryId": "vacuums",
+   "price": {
+    "min": 1000,
+    "max": 1300,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 4400,
+    "negative": 1500,
+    "mixed": 600
+   },
+   "topPraise": {
+    "text": "It mops, empties itself and washes its own mop. I have not touched it in three weeks.",
+    "likes": 1900,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "App wanted way too many permissions before it would map my flat.",
+    "likes": 860,
+    "platform": "stackexchange"
+   }
+  },
+  {
+   "id": "eufy-x10-pro",
+   "name": "eufy X10 Pro Omni",
+   "brand": "eufy",
+   "categoryId": "vacuums",
+   "price": {
+    "min": 450,
+    "max": 600,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 3200,
+    "negative": 1700,
+    "mixed": 500
+   },
+   "topPraise": {
+    "text": "Half the price of the big names and it handles pet hair just as well.",
+    "likes": 1400,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Gets stuck on our thick rug every single day.",
+    "likes": 1100,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "irobot-roomba-combo",
+   "name": "iRobot Roomba Combo j9+",
+   "brand": "iRobot",
+   "categoryId": "vacuums",
+   "price": {
+    "min": 600,
+    "max": 800,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 1900,
+    "negative": 2400,
+    "mixed": 600
+   },
+   "topPraise": {
+    "text": "Obstacle avoidance is great, it has never eaten a cable.",
+    "likes": 720,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Mapping lost my rooms twice after a firmware update.",
+    "likes": 1350,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "delonghi-magnifica-evo",
+   "name": "De'Longhi Magnifica Evo",
+   "brand": "De'Longhi",
+   "categoryId": "coffee",
+   "price": {
+    "min": 350,
+    "max": 450,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 5800,
+    "negative": 1600,
+    "mixed": 700
+   },
+   "topPraise": {
+    "text": "Two years, two coffees a day, zero problems. Descale it and it keeps going.",
+    "likes": 2600,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "The milk frother is fiddly to clean.",
+    "likes": 980,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "breville-barista-express",
+   "name": "Sage Barista Express",
+   "brand": "Sage",
+   "categoryId": "coffee",
+   "price": {
+    "min": 550,
+    "max": 650,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 4700,
+    "negative": 2200,
+    "mixed": 1100
+   },
+   "topPraise": {
+    "text": "Taught me to make proper espresso. Grinder built in saves space.",
+    "likes": 2200,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Steep learning curve, the first week of shots were sour.",
+    "likes": 1500,
+    "platform": "stackexchange"
+   }
+  },
+  {
+   "id": "nespresso-vertuo-pop",
+   "name": "Nespresso Vertuo Pop",
+   "brand": "Nespresso",
+   "categoryId": "coffee",
+   "price": {
+    "min": 70,
+    "max": 100,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 1800,
+    "negative": 2600,
+    "mixed": 500
+   },
+   "topPraise": {
+    "text": "Perfect for a small flat, makes a decent mug in under a minute.",
+    "likes": 900,
+    "platform": "bluesky"
+   },
+   "topComplaint": {
+    "text": "Pods only from Nespresso, the cost adds up fast.",
+    "likes": 2300,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "dior-sauvage-edp",
+   "name": "Dior Sauvage Eau de Parfum",
+   "brand": "Dior",
+   "categoryId": "fragrance",
+   "price": {
+    "min": 90,
+    "max": 140,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 8200,
+    "negative": 4100,
+    "mixed": 1800
+   },
+   "topPraise": {
+    "text": "Gets compliments every time, lasts a full working day on me.",
+    "likes": 3800,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Everyone wears it now, I smell it on half the train.",
+    "likes": 2900,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "ysl-libre-edp",
+   "name": "YSL Libre Eau de Parfum",
+   "brand": "YSL",
+   "categoryId": "fragrance",
+   "price": {
+    "min": 80,
+    "max": 130,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 3900,
+    "negative": 1700,
+    "mixed": 800
+   },
+   "topPraise": {
+    "text": "Lavender and vanilla that somehow works in summer and winter.",
+    "likes": 1700,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Projection fades after three hours on my skin.",
+    "likes": 1100,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "lattafa-khamrah",
+   "name": "Lattafa Khamrah",
+   "brand": "Lattafa",
+   "categoryId": "fragrance",
+   "price": {
+    "min": 25,
+    "max": 40,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 4600,
+    "negative": 1300,
+    "mixed": 600
+   },
+   "topPraise": {
+    "text": "Smells far more expensive than it is. Warm, sweet, perfect for autumn.",
+    "likes": 2400,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Batch differences are real, my second bottle was weaker.",
+    "likes": 870,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "dyson-airwrap",
+   "name": "Dyson Airwrap Multi-styler",
+   "brand": "Dyson",
+   "categoryId": "hair-tools",
+   "price": {
+    "min": 450,
+    "max": 550,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 9300,
+    "negative": 4400,
+    "mixed": 1600
+   },
+   "topPraise": {
+    "text": "Curls last two days on my fine hair, no heat damage like my old iron.",
+    "likes": 4100,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Takes real practice, the first ten tries were a mess.",
+    "likes": 2700,
+    "platform": "youtube"
+   }
+  },
+  {
+   "id": "shark-flexstyle",
+   "name": "Shark FlexStyle",
+   "brand": "Shark",
+   "categoryId": "hair-tools",
+   "price": {
+    "min": 220,
+    "max": 300,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 4800,
+    "negative": 1300,
+    "mixed": 500
+   },
+   "topPraise": {
+    "text": "Does eighty percent of what the Airwrap does for half the price.",
+    "likes": 2300,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Louder than I expected, my partner hears it from the other room.",
+    "likes": 760,
+    "platform": "bluesky"
+   }
+  },
+  {
+   "id": "dyson-supersonic",
+   "name": "Dyson Supersonic",
+   "brand": "Dyson",
+   "categoryId": "hair-tools",
+   "price": {
+    "min": 350,
+    "max": 450,
+    "currency": "EUR",
+    "source": "catalogue",
+    "checkedAt": "2026-12-16T00:00:00Z"
+   },
+   "likes": {
+    "positive": 3700,
+    "negative": 2000,
+    "mixed": 700
+   },
+   "topPraise": {
+    "text": "Dries my thick hair in half the time and it is light enough to hold.",
+    "likes": 1900,
+    "platform": "youtube"
+   },
+   "topComplaint": {
+    "text": "Expensive for a hair dryer, hard to justify unless you use it daily.",
+    "likes": 1600,
+    "platform": "youtube"
+   }
+  }
+ ],
+ "pages": {
+  "sony-wh-1000xm6": {
+   "insight": {
+    "summary": "People praise the noise cancelling and all-day comfort, often on long flights. The main complaints are a hinge that creaks after a few months and touch controls that fire by accident.",
+    "summaryCites": [
+     18,
+     11
+    ],
+    "commentsRead": 34,
+    "keywords": [
+     {
+      "id": "sony-k1",
+      "label": "Noise cancelling",
+      "polarity": "positive",
+      "count": 14,
+      "commentIds": [
+       "sony-c1",
+       "sony-c4",
+       "sony-c13"
+      ],
+      "likes": 7006
+     },
+     {
+      "id": "sony-k2",
+      "label": "Comfort",
+      "polarity": "positive",
+      "count": 11,
+      "commentIds": [
+       "sony-c2",
+       "sony-c9"
+      ],
+      "likes": 3441
+     },
+     {
+      "id": "sony-k3",
+      "label": "Battery life",
+      "polarity": "positive",
+      "count": 9,
+      "commentIds": [
+       "sony-c2",
+       "sony-c9"
+      ],
+      "likes": 3441
+     },
+     {
+      "id": "sony-k4",
+      "label": "Folding case",
+      "polarity": "positive",
+      "count": 4,
+      "commentIds": [
+       "sony-c8"
+      ],
+      "likes": 388
+     },
+     {
+      "id": "sony-k5",
+      "label": "Hinge creak",
+      "polarity": "negative",
+      "count": 6,
+      "commentIds": [
+       "sony-c1",
+       "sony-c5",
+       "sony-c7"
+      ],
+      "likes": 6104
+     },
+     {
+      "id": "sony-k6",
+      "label": "Touch controls",
+      "polarity": "negative",
+      "count": 5,
+      "commentIds": [
+       "sony-c6"
+      ],
+      "likes": 760
+     },
+     {
+      "id": "sony-k7",
+      "label": "Wind on calls",
+      "polarity": "negative",
+      "count": 4,
+      "commentIds": [
+       "sony-c10"
+      ],
+      "likes": 122
+     }
+    ],
+    "split": {
+     "total": {
+      "positive": 8900,
+      "negative": 2700,
+      "mixed": 900
+     },
+     "platforms": [
+      {
+       "platform": "youtube",
+       "positive": 7100,
+       "negative": 2200,
+       "mixed": 750
+      },
+      {
+       "platform": "bluesky",
+       "positive": 1500,
+       "negative": 450,
+       "mixed": 100
+      },
+      {
+       "platform": "stackexchange",
+       "positive": 260,
+       "negative": 30,
+       "mixed": 40
+      },
+      {
+       "platform": "vouch",
+       "positive": 40,
+       "negative": 20,
+       "mixed": 10
+      }
+     ]
+    },
+    "model": "sample",
+    "updatedAt": "2026-12-16T15:40:00Z"
+   },
+   "comments": [
+    {
+     "id": "sony-c1",
+     "platform": "youtube",
+     "author": "@audio_dan",
+     "authorURL": null,
+     "text": "Noise cancelling is a clear step up from the XM5. The hinge started creaking around month four though, so keep the receipt.",
+     "metric": 4812,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“Six months with the XM6” by Sound Bench",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "negative"
+    },
+    {
+     "id": "sony-c2",
+     "platform": "youtube",
+     "author": "@mira.k",
+     "authorURL": null,
+     "text": "Wore them on a 14 hour flight. Comfort is the real upgrade. Battery was still at 40% when we landed.",
+     "metric": 3140,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“XM6 vs QC Ultra, long haul test” by Carry Light",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sony-c3",
+     "platform": "youtube",
+     "author": "@techwithsam",
+     "authorURL": null,
+     "text": "If you already own the XM5, skip it. Coming from anything older, buy it.",
+     "metric": 2610,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“Worth the upgrade?” by Sam Reviews",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "mixed"
+    },
+    {
+     "id": "sony-c4",
+     "platform": "youtube",
+     "author": "@lena_listens",
+     "authorURL": null,
+     "text": "The noise cancelling on the U-Bahn is unreal. I missed my stop twice because I could not hear the announcements.",
+     "metric": 1980,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“Six months with the XM6” by Sound Bench",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sony-c5",
+     "platform": "youtube",
+     "author": "@rk_gear",
+     "authorURL": null,
+     "text": "Love the sound. Right hinge creaks every time I put them on, Sony swapped them once already.",
+     "metric": 880,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“XM6 vs QC Ultra, long haul test” by Carry Light",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "negative"
+    },
+    {
+     "id": "sony-c6",
+     "platform": "youtube",
+     "author": "@paulo.audio",
+     "authorURL": null,
+     "text": "Touch controls keep pausing my music when I adjust them with my hand. Turned them off.",
+     "metric": 760,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sony+WH-1000XM6+review",
+     "context": "“Worth the upgrade?” by Sam Reviews",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "negative"
+    },
+    {
+     "id": "sony-c7",
+     "platform": "bluesky",
+     "author": "@tomasz.bsky.social",
+     "authorURL": null,
+     "text": "Day 90 with the XM6: the creak is real. A drop of silicone grease fixed mine.",
+     "metric": 412,
+     "metricKind": "likes",
+     "url": "https://bsky.app/search?q=Sony%20WH-1000XM6",
+     "context": "Post",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "negative"
+    },
+    {
+     "id": "sony-c8",
+     "platform": "bluesky",
+     "author": "@hanna.design",
+     "authorURL": null,
+     "text": "Finally headphones that fold flat into a case that fits my work bag.",
+     "metric": 388,
+     "metricKind": "likes",
+     "url": "https://bsky.app/search?q=Sony%20WH-1000XM6",
+     "context": "Post",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sony-c9",
+     "platform": "bluesky",
+     "author": "@marco.codes",
+     "authorURL": null,
+     "text": "Wore them for a full workday of calls, no headache, battery at 70%.",
+     "metric": 301,
+     "metricKind": "likes",
+     "url": "https://bsky.app/search?q=Sony%20WH-1000XM6",
+     "context": "Post",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sony-c10",
+     "platform": "bluesky",
+     "author": "@jules.writes",
+     "authorURL": null,
+     "text": "Wind noise on calls outside is bad. People kept asking me to repeat myself.",
+     "metric": 122,
+     "metricKind": "likes",
+     "url": "https://bsky.app/search?q=Sony%20WH-1000XM6",
+     "context": "Post",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "negative"
+    },
+    {
+     "id": "sony-c11",
+     "platform": "stackexchange",
+     "author": "Ravi K.",
+     "authorURL": null,
+     "text": "Multipoint works reliably with a MacBook and an Android phone at the same time, you just need the latest firmware.",
+     "metric": 46,
+     "metricKind": "votes",
+     "url": "https://hardwarerecs.stackexchange.com/search?q=XM6",
+     "context": "Does the XM6 support multipoint with macOS?",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sony-c12",
+     "platform": "stackexchange",
+     "author": "Ines",
+     "authorURL": null,
+     "text": "LDAC only works on Android. On iPhone you are limited to AAC, which still sounds good but is not hi-res.",
+     "metric": 21,
+     "metricKind": "votes",
+     "url": "https://hardwarerecs.stackexchange.com/search?q=XM6",
+     "context": "Which codec does the XM6 use on iPhone?",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "mixed"
+    },
+    {
+     "id": "sony-c13",
+     "platform": "hackernews",
+     "author": "throwaway_dsp",
+     "authorURL": null,
+     "text": "The ANC improvement is mostly in the mid frequencies, voices in open offices are noticeably quieter than on the XM5.",
+     "metric": 214,
+     "metricKind": "points",
+     "url": "https://hn.algolia.com/?q=XM6",
+     "context": "Sony WH-1000XM6 teardown",
+     "publishedAt": "2026-11-20T10:00:00Z",
+     "sentiment": "positive"
+    }
+   ],
+   "reviews": [
+    {
+     "id": "sony-r1",
+     "author": "Morgan",
+     "text": "Bought them for my commute three months ago. The noise cancelling is the best I have owned, but mine started creaking too. Still keeping them.",
+     "ownership": "owns",
+     "helpful": 24,
+     "sentiment": "mixed",
+     "createdAt": "2026-11-30T09:00:00Z",
+     "isMine": false
+    },
+    {
+     "id": "sony-r2",
+     "author": "Aylin",
+     "text": "Tried them in a shop next to the Bose. Sony sounded warmer, Bose felt lighter on my head.",
+     "ownership": "tried",
+     "helpful": 9,
+     "sentiment": "mixed",
+     "createdAt": "2026-12-08T17:20:00Z",
+     "isMine": false
+    }
+   ]
+  },
+  "bose-qc-ultra": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "bose-qc-ultra-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Still the most comfortable noise cancelling I have worn. I forget they are on.",
+     "metric": 2210,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Bose%20QuietComfort%20Ultra%20Headphones%20review",
+     "context": "“Bose QuietComfort Ultra Headphones review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "bose-qc-ultra-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Spatial audio mode drains the battery fast, I keep it off.",
+     "metric": 1320,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Bose%20QuietComfort%20Ultra%20Headphones%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "sennheiser-momentum-4": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "sennheiser-momentum-4-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Sixty hours of battery is not marketing. I charge them twice a month.",
+     "metric": 1870,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sennheiser%20Momentum%204%20review",
+     "context": "“Sennheiser Momentum 4 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "sennheiser-momentum-4-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "The ear cups get warm after an hour in summer.",
+     "metric": 640,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sennheiser%20Momentum%204%20review",
+     "context": "“Sennheiser Momentum 4 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "soundcore-space-one": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "soundcore-space-one-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "For under a hundred euros the noise cancelling is shockingly good on the train.",
+     "metric": 1520,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Soundcore%20Space%20One%20review",
+     "context": "“Soundcore Space One review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "soundcore-space-one-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Call quality is poor outside, people said I sounded far away.",
+     "metric": 890,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Soundcore%20Space%20One%20review",
+     "context": "“Soundcore Space One review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "airpods-pro-3": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "airpods-pro-3-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Hearing aid mode genuinely helped my dad. That alone made them worth it.",
+     "metric": 5200,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=AirPods%20Pro%203%20review",
+     "context": "“AirPods Pro 3 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "airpods-pro-3-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Left bud started crackling after eight months, second pair under warranty.",
+     "metric": 2100,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=AirPods%20Pro%203%20review",
+     "context": "“AirPods Pro 3 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "galaxy-buds-3-pro": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "galaxy-buds-3-pro-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "With a Samsung phone the seamless switching between devices just works.",
+     "metric": 1150,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20Buds3%20Pro%20review",
+     "context": "“Samsung Galaxy Buds3 Pro review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "galaxy-buds-3-pro-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "The stem design falls out of my ears when I run.",
+     "metric": 980,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20Buds3%20Pro%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "nothing-ear": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "nothing-ear-c1",
+     "platform": "bluesky",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Best sounding earbuds I have had at this price, and the case is fun to fidget with.",
+     "metric": 760,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Nothing%20Ear%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "nothing-ear-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Noise cancelling is fine, not great. Planes are still loud.",
+     "metric": 540,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Nothing%20Ear%20review",
+     "context": "“Nothing Ear review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "iphone-17": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "iphone-17-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "The 120Hz screen finally on the base model. Scrolling feels like a Pro now.",
+     "metric": 6400,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=iPhone%2017%20review",
+     "context": "“iPhone 17 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "iphone-17-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Still slow charging compared to Android phones at this price.",
+     "metric": 2900,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=iPhone%2017%20review",
+     "context": "“iPhone 17 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "pixel-10": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "pixel-10-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Photos of my kids indoors are sharper than anything I had before.",
+     "metric": 3300,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Google%20Pixel%2010%20review",
+     "context": "“Google Pixel 10 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "pixel-10-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Gets warm during video calls and the battery drops quickly.",
+     "metric": 2500,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Google%20Pixel%2010%20review",
+     "context": "“Google Pixel 10 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "galaxy-s26": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "galaxy-s26-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Seven years of updates means this is the last phone I buy for a long time.",
+     "metric": 2700,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20S26%20review",
+     "context": "“Samsung Galaxy S26 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "galaxy-s26-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "The default apps are cluttered, took me an hour to clean it up.",
+     "metric": 1600,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20S26%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "ipad-air-m3": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "ipad-air-m3-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Replaced my laptop for university notes. Battery lasts a full day of lectures.",
+     "metric": 2100,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=iPad%20Air%20(M3)%20review",
+     "context": "“iPad Air (M3) review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "ipad-air-m3-c2",
+     "platform": "stackexchange",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "The base storage fills up fast if you download offline video.",
+     "metric": 1250,
+     "metricKind": "votes",
+     "url": "https://www.youtube.com/results?search_query=iPad%20Air%20(M3)%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "galaxy-tab-s10": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "galaxy-tab-s10-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "The pen comes in the box and it feels like real paper with a matte protector.",
+     "metric": 980,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20Tab%20S10%20review",
+     "context": "“Samsung Galaxy Tab S10 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "galaxy-tab-s10-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Many Android apps still look like stretched phone apps.",
+     "metric": 1430,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Samsung%20Galaxy%20Tab%20S10%20review",
+     "context": "“Samsung Galaxy Tab S10 review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "roborock-s8-maxv": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "roborock-s8-maxv-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "It mops, empties itself and washes its own mop. I have not touched it in three weeks.",
+     "metric": 1900,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Roborock%20S8%20MaxV%20Ultra%20review",
+     "context": "“Roborock S8 MaxV Ultra review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "roborock-s8-maxv-c2",
+     "platform": "stackexchange",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "App wanted way too many permissions before it would map my flat.",
+     "metric": 860,
+     "metricKind": "votes",
+     "url": "https://www.youtube.com/results?search_query=Roborock%20S8%20MaxV%20Ultra%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "eufy-x10-pro": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "eufy-x10-pro-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Half the price of the big names and it handles pet hair just as well.",
+     "metric": 1400,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=eufy%20X10%20Pro%20Omni%20review",
+     "context": "“eufy X10 Pro Omni review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "eufy-x10-pro-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Gets stuck on our thick rug every single day.",
+     "metric": 1100,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=eufy%20X10%20Pro%20Omni%20review",
+     "context": "“eufy X10 Pro Omni review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "irobot-roomba-combo": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "irobot-roomba-combo-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Obstacle avoidance is great, it has never eaten a cable.",
+     "metric": 720,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=iRobot%20Roomba%20Combo%20j9%2B%20review",
+     "context": "“iRobot Roomba Combo j9+ review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "irobot-roomba-combo-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Mapping lost my rooms twice after a firmware update.",
+     "metric": 1350,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=iRobot%20Roomba%20Combo%20j9%2B%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "delonghi-magnifica-evo": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "delonghi-magnifica-evo-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Two years, two coffees a day, zero problems. Descale it and it keeps going.",
+     "metric": 2600,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=De'Longhi%20Magnifica%20Evo%20review",
+     "context": "“De'Longhi Magnifica Evo review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "delonghi-magnifica-evo-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "The milk frother is fiddly to clean.",
+     "metric": 980,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=De'Longhi%20Magnifica%20Evo%20review",
+     "context": "“De'Longhi Magnifica Evo review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "breville-barista-express": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "breville-barista-express-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Taught me to make proper espresso. Grinder built in saves space.",
+     "metric": 2200,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Sage%20Barista%20Express%20review",
+     "context": "“Sage Barista Express review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "breville-barista-express-c2",
+     "platform": "stackexchange",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Steep learning curve, the first week of shots were sour.",
+     "metric": 1500,
+     "metricKind": "votes",
+     "url": "https://www.youtube.com/results?search_query=Sage%20Barista%20Express%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "nespresso-vertuo-pop": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "nespresso-vertuo-pop-c1",
+     "platform": "bluesky",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Perfect for a small flat, makes a decent mug in under a minute.",
+     "metric": 900,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Nespresso%20Vertuo%20Pop%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "nespresso-vertuo-pop-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Pods only from Nespresso, the cost adds up fast.",
+     "metric": 2300,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Nespresso%20Vertuo%20Pop%20review",
+     "context": "“Nespresso Vertuo Pop review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "dior-sauvage-edp": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "dior-sauvage-edp-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Gets compliments every time, lasts a full working day on me.",
+     "metric": 3800,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dior%20Sauvage%20Eau%20de%20Parfum%20review",
+     "context": "“Dior Sauvage Eau de Parfum review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "dior-sauvage-edp-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Everyone wears it now, I smell it on half the train.",
+     "metric": 2900,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dior%20Sauvage%20Eau%20de%20Parfum%20review",
+     "context": "“Dior Sauvage Eau de Parfum review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "ysl-libre-edp": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "ysl-libre-edp-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Lavender and vanilla that somehow works in summer and winter.",
+     "metric": 1700,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=YSL%20Libre%20Eau%20de%20Parfum%20review",
+     "context": "“YSL Libre Eau de Parfum review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "ysl-libre-edp-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Projection fades after three hours on my skin.",
+     "metric": 1100,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=YSL%20Libre%20Eau%20de%20Parfum%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "lattafa-khamrah": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "lattafa-khamrah-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Smells far more expensive than it is. Warm, sweet, perfect for autumn.",
+     "metric": 2400,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Lattafa%20Khamrah%20review",
+     "context": "“Lattafa Khamrah review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "lattafa-khamrah-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Batch differences are real, my second bottle was weaker.",
+     "metric": 870,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Lattafa%20Khamrah%20review",
+     "context": "“Lattafa Khamrah review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "dyson-airwrap": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "dyson-airwrap-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Curls last two days on my fine hair, no heat damage like my old iron.",
+     "metric": 4100,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dyson%20Airwrap%20Multi-styler%20review",
+     "context": "“Dyson Airwrap Multi-styler review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "dyson-airwrap-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Takes real practice, the first ten tries were a mess.",
+     "metric": 2700,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dyson%20Airwrap%20Multi-styler%20review",
+     "context": "“Dyson Airwrap Multi-styler review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "shark-flexstyle": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "shark-flexstyle-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Does eighty percent of what the Airwrap does for half the price.",
+     "metric": 2300,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Shark%20FlexStyle%20review",
+     "context": "“Shark FlexStyle review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "shark-flexstyle-c2",
+     "platform": "bluesky",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Louder than I expected, my partner hears it from the other room.",
+     "metric": 760,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Shark%20FlexStyle%20review",
+     "context": "Post",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  },
+  "dyson-supersonic": {
+   "insight": null,
+   "comments": [
+    {
+     "id": "dyson-supersonic-c1",
+     "platform": "youtube",
+     "author": "@sample_user",
+     "authorURL": null,
+     "text": "Dries my thick hair in half the time and it is light enough to hold.",
+     "metric": 1900,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dyson%20Supersonic%20review",
+     "context": "“Dyson Supersonic review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "positive"
+    },
+    {
+     "id": "dyson-supersonic-c2",
+     "platform": "youtube",
+     "author": "@another_user",
+     "authorURL": null,
+     "text": "Expensive for a hair dryer, hard to justify unless you use it daily.",
+     "metric": 1600,
+     "metricKind": "likes",
+     "url": "https://www.youtube.com/results?search_query=Dyson%20Supersonic%20review",
+     "context": "“Dyson Supersonic review” (sample)",
+     "publishedAt": "2026-11-10T10:00:00Z",
+     "sentiment": "negative"
+    }
+   ],
+   "reviews": []
+  }
+ },
+ "stores": [
+  {
+   "id": "amazon",
+   "slug": "amazon",
+   "name": "Amazon",
+   "searchURL": "https://www.amazon.it/s?k={q}",
+   "affiliate": true
+  },
+  {
+   "id": "tiktok-shop",
+   "slug": "tiktok-shop",
+   "name": "TikTok Shop",
+   "searchURL": "https://www.tiktok.com/search?q={q}",
+   "affiliate": true
+  },
+  {
+   "id": "mediaworld",
+   "slug": "mediaworld",
+   "name": "MediaWorld",
+   "searchURL": "https://www.mediaworld.it/it/search.html?query={q}",
+   "affiliate": false
+  },
+  {
+   "id": "unieuro",
+   "slug": "unieuro",
+   "name": "Unieuro",
+   "searchURL": "https://www.unieuro.it/online/?q={q}",
+   "affiliate": false
+  },
+  {
+   "id": "idealo",
+   "slug": "idealo",
+   "name": "idealo (price comparison)",
+   "searchURL": "https://www.idealo.it/prezzi/MainSearchProductCategory.html?q={q}",
+   "affiliate": false
+  }
+ ]
+}

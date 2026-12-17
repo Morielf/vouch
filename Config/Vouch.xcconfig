@@ -1,0 +1,10 @@
+// Shared build settings. Put your own values in Secrets.xcconfig (not committed).
+// With SUPABASE_HOST and SUPABASE_ANON_KEY empty, the app runs in demo mode on sample data.
+
+VOUCH_BUNDLE_ID = com.example.vouch
+VOUCH_TEAM_ID =
+SUPABASE_HOST =
+SUPABASE_ANON_KEY =
+AMAZON_AFFILIATE_TAG =
+
+#include? "Secrets.xcconfig"

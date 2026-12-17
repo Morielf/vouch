@@ -1,0 +1,12 @@
+# Supabase CLI config (only the parts Vouch needs). `supabase init` adds the rest if missing.
+project_id = "vouch"
+
+[functions.search]
+verify_jwt = true
+
+# Service-role only: checked inside the function.
+[functions.analyze]
+verify_jwt = false
+
+[functions.refresh-prices]
+verify_jwt = false

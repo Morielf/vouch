@@ -1,0 +1,48 @@
+# XcodeGen spec. Generate the Xcode project with:  xcodegen generate
+name: Vouch
+options:
+  bundleIdPrefix: com.vouch
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    from: 2.0.0
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Vouch:
+    type: application
+    platform: iOS
+    sources:
+      - path: Vouch
+    configFiles:
+      Debug: Config/Vouch.xcconfig
+      Release: Config/Vouch.xcconfig
+    info:
+      path: Vouch/Info.plist
+      properties:
+        CFBundleDisplayName: Vouch
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        ITSAppUsesNonExemptEncryption: false
+        SUPABASE_HOST: $(SUPABASE_HOST)
+        SUPABASE_ANON_KEY: $(SUPABASE_ANON_KEY)
+        AMAZON_AFFILIATE_TAG: $(AMAZON_AFFILIATE_TAG)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(VOUCH_BUNDLE_ID)
+        DEVELOPMENT_TEAM: $(VOUCH_TEAM_ID)
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    dependencies:
+      - package: Supabase
+        product: Supabase

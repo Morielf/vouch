@@ -1,0 +1,138 @@
+# Vouch
+
+Top comments about a product from several platforms in one place, shown word for word with their real likes and a link back to the original. A free AI on the server tags each comment as positive, negative or mixed, writes a short summary and lists what the product is known for. People can browse categories, save and like products, keep their favourite stores and write their own notes.
+
+**No sign-in.** The TestFlight version has no accounts and no server for personal data. Saved and liked products, your own reviews, history, recent searches and stores are kept only on the iPhone (`Vouch/Services/LocalStore.swift`, one JSON file in Application Support). Deleting the app deletes them.
+
+Native iPhone app in SwiftUI (iOS 26+), backed by Supabase. Built from design v3.
+
+## What's in v1
+
+| Screen | What it does |
+|---|---|
+| **Search** (tab) | Type a product or keyword, or paste a product link. Shows matches already in Vouch while typing. Recent searches. |
+| **Discover** (tab) | Look around the market: categories with subcategories, price spread, the most praised and most complained-about products. |
+| **Top 10 in budget** | Pick a category and a price range (presets or custom). Ranked by likes on positive comments, or by the share of positive likes. Each product shows its top praise and top complaint. |
+| **Product page** | AI summary with comment counts, likes split (total, and per platform under "How this is counted"), Known for chips that open the comments behind them, top 10 comments per platform with an AI tag and a filter, Elsewhere links (Reddit, Amazon, TikTok), Vouch reviews, and a Where to buy bar. |
+| **Where to buy** | Earnings note first, then your stores, then the rest A to Z. Amazon links carry your affiliate tag. |
+| **Saved** (tab) | Saved, Liked, History and My stores. Kept on the phone. |
+| **Settings** | Appearance (match iPhone, light, dark), erase my data on this iPhone, and how Vouch uses AI and affiliate links. |
+
+**Demo mode:** with no Supabase keys, the app runs on a bundled sample catalogue of 24 products in 8 categories with invented comments, and shows a "Sample data" banner. Everything except live search works offline. No server is needed at all in this mode, which is the plan for the first TestFlight build.
+
+Not in v1 yet: Home Screen widgets, the share extension, live Amazon prices.
+
+## Project layout
+
+```
+Vouch/                     SwiftUI app
+  App/                     entry point, tab bar, app state, config
+  Models/                  data types (match the JSON from Supabase)
+  Services/                VouchService protocol, SupabaseService, DemoService, links
+  Design/                  colours, fonts and shared components
+  Features/                Search, Discover (categories, budget), Product, Saved, Settings
+  Resources/SampleData.json  demo catalogue (generated)
+supabase/
+  migrations/              tables, row level security, read functions
+  seed.sql                 sample catalogue: categories, products, price ranges, stores (generated)
+  functions/               edge functions: search, analyze, refresh-prices (read-only for the app; no accounts)
+tools/catalogue.mjs        writes seed.sql and SampleData.json from one list
+project.yml                XcodeGen spec (the .xcodeproj is generated, not committed)
+Config/                    build settings; your keys go in Secrets.xcconfig
+```
+
+## Run it in the simulator (demo mode, 5 minutes)
+
+You need a Mac with Xcode 26 or newer.
+
+```sh
+brew install xcodegen          # once
+cd vouch                       # this folder
+xcodegen generate
+open Vouch.xcodeproj
+```
+
+In Xcode pick an iPhone simulator and press Run. Xcode downloads the Supabase package the first time.
+
+To run on your own iPhone, copy `Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig`, set `VOUCH_TEAM_ID` and `VOUCH_BUNDLE_ID`, run `xcodegen generate` again, and pick your phone.
+
+## Go live with Supabase
+
+The Supabase free plan covers this. Nothing below costs money unless you choose a paid plan or a paid price API.
+
+1. **Create a project** at [supabase.com](https://supabase.com) (free plan). Note the project ref.
+2. **Database:**
+   ```sh
+   brew install supabase/tap/supabase
+   supabase login
+   supabase link --project-ref <your-ref>
+   supabase db push                      # runs supabase/migrations
+   psql "<connection string>" -f supabase/seed.sql   # or paste seed.sql into the SQL editor
+   ```
+3. **Secrets:** copy `supabase/.env.example` to `supabase/.env`, fill in the keys (see the next section), then
+   `supabase secrets set --env-file supabase/.env`
+4. **Functions:** `supabase functions deploy search analyze refresh-prices`
+5. **App:** in `Config/Secrets.xcconfig` set `SUPABASE_HOST` (e.g. `abcd1234.supabase.co`, no `https://`) and `SUPABASE_ANON_KEY` (Project Settings > API). Run `xcodegen generate` and build. The "Sample data" banner disappears.
+
+## Keys you need to provide
+
+| Key | Where | Cost | Needed for |
+|---|---|---|---|
+| `AI_API_KEY` | [console.groq.com/keys](https://console.groq.com/keys) | Free plan | AI summary, tags, Known for |
+| `YOUTUBE_API_KEY` | Google Cloud Console > enable "YouTube Data API v3" > Credentials > API key | Free, 10,000 units/day | YouTube comments |
+| `STACK_EXCHANGE_KEY` (optional) | [stackapps.com/apps/oauth/register](https://stackapps.com/apps/oauth/register) | Free | Raises Stack Exchange from 300 to 10,000 requests/day |
+| `BSKY_HANDLE` + `BSKY_APP_PASSWORD` (optional) | Bluesky > Settings > App passwords | Free | Only if Bluesky's public search starts asking for sign-in |
+| `AMAZON_AFFILIATE_TAG` (app) | Amazon Associates Italy (programma-affiliazione.amazon.it) | Free | Affiliate tag on Amazon links |
+| `SERPAPI_KEY` (optional, later) | serpapi.com | 250 searches/month free, then from $25/month | Google Shopping price ranges |
+
+Hacker News needs no key.
+
+## Free limits (checked 16 Dec 2026)
+
+- **AI:** Groq free plan, `openai/gpt-oss-20b`: 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day ([rate limits](https://console.groq.com/docs/rate-limits)). One product analysis is one request of about 4–5K tokens, so about 40 new or changed products a day. Analyses are cached and only re-run when the comments change. Any OpenAI-compatible provider works: change `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`.
+- **YouTube:** one new product costs about 103 quota units (1 search + 3 comment lists), so about 95 new products a day. `NEW_PRODUCTS_PER_DAY` (default 80) stops new lookups before the quota runs out. Comments refresh every `COMMENTS_TTL_HOURS` (default 72).
+- YouTube's API terms require stored data to be refreshed or deleted within 30 days and the source to be shown. Vouch refreshes every 3 days and labels every comment with YouTube and a link back.
+
+## How the AI works
+
+1. `search` collects top comments from YouTube, Bluesky, Stack Exchange and Hacker News through their official APIs and stores them.
+2. `analyze` sends up to about 40 comments (most liked per platform, plus Vouch reviews) to the model in one request. It returns a tag for each comment, one or two summary sentences with the comments behind each, and up to 5 praised and 5 complaint topics found in at least 2 comments. The server checks every reference before saving.
+3. The likes split is plain SQL over the tags: YouTube likes, Bluesky likes, Stack Exchange votes and Vouch Helpful votes. Hacker News (no comment scores) and Reddit (links only) aren't counted.
+4. Vouch reviews count toward the summary and the split, and are always shown in their own section.
+
+## Accounts (not in the TestFlight version)
+
+The database migration still has tables for accounts (profiles, saved items, reviews, helpful votes, reports). The app no longer uses them. They will be removed or reused when the backend is reworked; nothing the app does writes to them.
+
+## Prices
+
+v1 shows **sample price ranges** (e.g. €380–450) from `tools/catalogue.mjs`, labelled as sample in the app. The server has one switch, `PRICE_PROVIDER`:
+
+- `catalogue` (default): sample ranges.
+- `google_shopping`: SerpApi's Google Shopping results, rounded outwards to the nearest 10. Run `refresh-prices` daily with pg_cron. Google itself has no shopping-price API and forbids scraping, so a provider like SerpApi is the legal route.
+- `amazon`: Amazon Creators API (it replaced PA-API in 2026). Access opens after 10 qualifying sales in 30 days; `refresh-prices/index.ts` has the stub to fill in.
+
+Daily price job (SQL editor, after enabling the `pg_cron` and `pg_net` extensions):
+
+```sql
+select cron.schedule('refresh-prices', '0 4 * * *', $$
+  select net.http_post(
+    url := 'https://<ref>.supabase.co/functions/v1/refresh-prices',
+    headers := jsonb_build_object('Authorization', 'Bearer <service role key>')
+  ) $$);
+```
+
+## Change the sample catalogue
+
+Edit `tools/catalogue.mjs`, then run `node tools/catalogue.mjs`. It rewrites `supabase/seed.sql` and `Vouch/Resources/SampleData.json`.
+
+## Put it on GitHub
+
+```sh
+git init -b main
+git add -A && git commit -m "Vouch v1"
+git remote add origin https://github.com/<you>/vouch.git
+git push -u origin main
+```
+
+`Config/Secrets.xcconfig` and `supabase/.env` are git-ignored, so keys stay on your Mac.
