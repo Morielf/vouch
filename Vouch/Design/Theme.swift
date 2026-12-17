@@ -42,18 +42,30 @@ extension Color {
         }
     }
 
-    /// Soft plate colour behind a product drawing or photo, per category.
+    /// Soft plate colour behind a product drawing, per category (dark in dark mode).
     static func plate(_ category: String?) -> Color {
+        let (light, dark) = plateHex(category)
+        return Color(light: light, dark: dark)
+    }
+
+    /// Plate behind a real photo: always the light tint, because shop photos sit on white.
+    /// In dark mode the whole plate is dimmed a little instead (see ProductPlate).
+    static func photoPlate(_ category: String?) -> Color {
+        let light = plateHex(category).0
+        return Color(light: light, dark: light)
+    }
+
+    private static func plateHex(_ category: String?) -> (UInt32, UInt32) {
         switch category {
-        case "headphones", "audio": Color(light: 0xDDE5F0, dark: 0x27303C)
-        case "earbuds": Color(light: 0xE6EAEE, dark: 0x2B3036)
-        case "phones", "phones-tablets": Color(light: 0xE3EADF, dark: 0x29322A)
-        case "tablets": Color(light: 0xE1E6EC, dark: 0x2A3038)
-        case "vacuums": Color(light: 0xE4E2EC, dark: 0x2E2C38)
-        case "coffee", "home": Color(light: 0xEDE3D6, dark: 0x362E25)
-        case "fragrance", "beauty": Color(light: 0xF2E0D9, dark: 0x3A2B27)
-        case "hair-tools": Color(light: 0xE9DDE9, dark: 0x352A35)
-        default: Color(light: 0xE6E7EB, dark: 0x2C2E33)
+        case "headphones", "audio": (0xDDE5F0, 0x27303C)
+        case "earbuds": (0xE6EAEE, 0x2B3036)
+        case "phones", "phones-tablets": (0xE3EADF, 0x29322A)
+        case "tablets": (0xE1E6EC, 0x2A3038)
+        case "vacuums": (0xE4E2EC, 0x2E2C38)
+        case "coffee", "home": (0xEDE3D6, 0x362E25)
+        case "fragrance", "beauty": (0xF2E0D9, 0x3A2B27)
+        case "hair-tools": (0xE9DDE9, 0x352A35)
+        default: (0xE6E7EB, 0x2C2E33)
         }
     }
 }

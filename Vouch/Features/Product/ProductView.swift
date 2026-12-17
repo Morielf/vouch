@@ -87,8 +87,9 @@ struct ProductView: View {
         let p = page.product
         return ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                ProductPlate(product: p, symbolSize: 120)
-                    .frame(height: 320)
+                // Photo sized to stay sharp, clear of the status bar and the back and share buttons.
+                ProductPlate(product: p, symbolSize: 110, topInset: 70)
+                    .frame(height: 340)
 
                 VStack(alignment: .leading, spacing: 0) {
                     top(page)

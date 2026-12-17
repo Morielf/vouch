@@ -80,14 +80,23 @@ async function fromGoogleShopping(name: string): Promise<{ image?: string; shop?
   if (!res.ok) throw new Error(`serpapi ${res.status}`);
   const data = await res.json();
   const words = name.toLowerCase().split(/\s+/).filter(w => w.length > 2);
-  const matching = (data.shopping_results ?? []).filter((r: any) => {
-    const t = String(r.title ?? '').toLowerCase();
-    // Skip cases, covers and spare parts that mention the product name.
-    if (/\b(cover|custodia|case|cuscinetti|ricambio|replacement|pellicola|adapter|adattatore)\b/.test(t)) return false;
-    return words.filter(w => t.includes(w)).length >= Math.ceil(words.length * 0.6);
-  });
+  const query = ` ${name.toLowerCase()} `;
+  // Model words that make a different product (iPhone 17 Pro is not iPhone 17), and kits or bundles,
+  // only count when the search itself has them.
+  const variants = ['pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'air', 'fe', 'kit', 'set', 'bundle', 'confezione', 'pack', 'combo'];
+  const scored = (data.shopping_results ?? []).map((r: any) => {
+    const t = ` ${String(r.title ?? '').toLowerCase()} `;
+    // Skip cases, covers, spare parts and used items that mention the product name.
+    if (/\b(cover|custodia|case|cuscinetti|ricambio|replacement|pellicola|adapter|adattatore|ricondizionato|refurbished|usato)\b/.test(t)) return null;
+    const hits = words.filter(w => t.includes(w)).length;
+    if (hits < Math.ceil(words.length * 0.6)) return null;
+    const extra = variants.filter(v => new RegExp(`\\b${v}\\b`).test(t) && !new RegExp(`\\b${v}\\b`).test(query)).length;
+    return { r, score: hits * 2 - extra * 5 - String(r.title ?? '').length / 100 };
+  }).filter(Boolean) as { r: any; score: number }[];
+  const matching = scored.filter(s => s.score > 0).map(s => s.r);
   if (matching.length === 0) return null;
-  const withImage = matching.find((r: any) => r.serpapi_thumbnail || r.thumbnail);
+  const withImage = scored.filter(s => s.score > 0 && (s.r.serpapi_thumbnail || s.r.thumbnail))
+    .sort((a, b) => b.score - a.score)[0]?.r;
   const prices = matching.map((r: any) => r.extracted_price).filter((n: unknown) => typeof n === 'number').sort((a: number, b: number) => a - b);
   const trimmed = prices.length >= 5 ? prices.slice(1, -1) : prices;
   return {

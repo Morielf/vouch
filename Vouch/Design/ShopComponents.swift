@@ -12,29 +12,35 @@ struct ProductPlate: View {
 
     private var cat: String? { product?.categoryId ?? category }
 
+    /// Extra space at the top, e.g. under the status bar on the product page.
+    var topInset: CGFloat = 0
+    @State private var photoLoaded = false
+
     var body: some View {
         ZStack {
-            Color.plate(cat)
+            // A real photo gets the light plate in both modes (dimmed in dark), so its white background
+            // can blend in with multiply instead of showing as a white box.
+            (photoLoaded ? Color.photoPlate(cat) : Color.plate(cat))
             if let url = product?.imageURL {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image {
-                        // Shop photos usually sit on white. In light mode, multiply blends the white
-                        // into the plate colour; in dark mode the photo gets a soft rounded card instead.
                         image.resizable().scaledToFit()
-                            .clipShape(.rect(cornerRadius: colorScheme == .dark ? symbolSize * 0.2 : 0))
-                            .blendMode(colorScheme == .dark ? .normal : .multiply)
-                            .brightness(colorScheme == .dark ? -0.06 : 0)
+                            .blendMode(.multiply)
                             .padding(symbolSize * 0.3)
+                            .padding(.top, topInset)
+                            .onAppear { photoLoaded = true }
                     } else if phase.error == nil {
-                        ProgressView().opacity(0.5)
+                        ProgressView().opacity(0.5).padding(.top, topInset)
                     } else {
-                        drawing
+                        drawing.padding(.top, topInset)
                     }
                 }
             } else {
-                drawing
+                drawing.padding(.top, topInset)
             }
         }
+        .compositingGroup()
+        .brightness(photoLoaded && colorScheme == .dark ? -0.12 : 0)
         .clipShape(.rect(cornerRadius: cornerRadius))
         .accessibilityHidden(true)
     }
