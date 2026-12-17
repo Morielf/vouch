@@ -7,6 +7,7 @@ import { adminClient, env } from '../_shared/db.ts';
 import { nameFromURL, slugify, titleFromPage } from '../_shared/links.ts';
 import { fetchAll } from '../_shared/sources.ts';
 import { analyzeProduct } from '../_shared/analyze.ts';
+import { findProductImage } from '../_shared/images.ts';
 
 const TTL_HOURS = Number(env('COMMENTS_TTL_HOURS', '72'));
 const NEW_PRODUCTS_PER_DAY = Number(env('NEW_PRODUCTS_PER_DAY', '80')); // keeps YouTube quota safe
@@ -77,6 +78,24 @@ Deno.serve(async (req) => {
       await db.from('products').update({ comments_fetched_at: new Date().toISOString() }).eq('id', product.id);
     }
 
+    // ---- 3b. Real photo, looked up once per product (and a price range when the photo comes from Google Shopping) ----
+    let image: unknown = { status: 'cached' };
+    const { data: imgRow } = await db.from('products').select('image_checked_at, gtin, price_source').eq('id', product.id).single();
+    if (imgRow && !imgRow.image_checked_at) {
+      try {
+        const r = await findProductImage(db, { id: product.id, name: product.name, brand: product.brand, gtin: imgRow.gtin });
+        image = { status: r.status, source: r.source };
+        // New products have no price yet: use the range from the same Google Shopping search.
+        if (r.price && imgRow.price_source === 'none') {
+          await db.from('products').update({
+            price_min: Math.floor(r.price.min / 10) * 10,
+            price_max: Math.max(Math.ceil(r.price.max / 10) * 10, Math.floor(r.price.min / 10) * 10 + 10),
+            price_source: 'google_shopping', price_checked_at: new Date().toISOString(),
+          }).eq('id', product.id);
+        }
+      } catch (e) { image = { status: 'error', note: String(e).slice(0, 160) }; }
+    }
+
     // ---- 4. AI analysis (skips itself when nothing changed) ----
     let analysis: unknown = { status: 'not_needed' };
     if (stale) {
@@ -84,7 +103,7 @@ Deno.serve(async (req) => {
       catch (e) { analysis = { status: 'error', note: String(e).slice(0, 200) }; }
     }
 
-    return json({ productId: product.id, name: product.name, refreshed: stale, sources, analysis });
+    return json({ productId: product.id, name: product.name, refreshed: stale, sources, analysis, image });
   } catch (e) {
     console.error(e);
     return json({ error: 'server_error', message: 'Something went wrong on Vouch’s side. Try again in a moment.' }, 500);

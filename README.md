@@ -71,7 +71,7 @@ The Supabase free plan covers this. Nothing below costs money unless you choose 
    ```
 3. **Secrets:** copy `supabase/.env.example` to `supabase/.env`, fill in the keys (see the next section), then
    `supabase secrets set --env-file supabase/.env`
-4. **Functions:** `supabase functions deploy search analyze refresh-prices`
+4. **Functions:** `supabase functions deploy search analyze refresh-prices refresh-images`
 5. **App:** in `Config/Secrets.xcconfig` set `SUPABASE_HOST` (e.g. `abcd1234.supabase.co`, no `https://`) and `SUPABASE_ANON_KEY` (Project Settings > API). Run `xcodegen generate` and build. The "Sample data" banner disappears.
 
 ## Keys you need to provide
@@ -103,6 +103,21 @@ Hacker News needs no key.
 ## Accounts (not in the TestFlight version)
 
 The database migration still has tables for accounts (profiles, saved items, reviews, helpful votes, reports). The app no longer uses them. They will be removed or reused when the backend is reworked; nothing the app does writes to them.
+
+## Product photos
+
+Each product gets one real photo, looked up once on the server and copied into the public `product-images` storage bucket (the app just shows `imageURL`, with a drawing on a coloured plate when there is none):
+
+1. **Icecat Open Catalog** (free account, licensed manufacturer images). Needs the product's GTIN/EAN in `products.gtin`. Set `ICECAT_USER`.
+2. **SerpApi Google Shopping** (`SERPAPI_KEY`, 250 free searches a month). Photo of the first matching offer; the same search also fills a price range for new products. These are shop photos, so check the shops' terms before a public launch.
+
+New products are looked up inside `search`. For the existing catalogue run `refresh-images` once (10 per call):
+
+```sh
+curl -X POST https://<ref>.supabase.co/functions/v1/refresh-images -H "Authorization: Bearer <service role key>"
+```
+
+Amazon photos need the Amazon Creators API (opens after 10 qualifying sales in 30 days). An Associates tag alone only adds your tag to links; it doesn't give photos, and Amazon doesn't allow copying its images without the API.
 
 ## Prices
 

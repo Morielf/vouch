@@ -10,3 +10,6 @@ verify_jwt = false
 
 [functions.refresh-prices]
 verify_jwt = false
+
+[functions.refresh-images]
+verify_jwt = false

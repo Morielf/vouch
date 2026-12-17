@@ -1,0 +1,31 @@
+// POST /functions/v1/refresh-images   (service role only)
+// Looks up photos for products that have none yet, IMAGE_BATCH at a time (default 10).
+// Run it once after loading the catalogue, then daily with pg_cron like refresh-prices.
+// Body (optional): { "productId": "...", "force": true } to redo one product.
+import { corsHeaders, json } from '../_shared/cors.ts';
+import { adminClient, env } from '../_shared/db.ts';
+import { findProductImage } from '../_shared/images.ts';
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
+  if (token !== Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')) return json({ error: 'forbidden' }, 403);
+
+  const body = await req.json().catch(() => ({}));
+  const db = adminClient();
+  let query = db.from('products').select('id, name, brand, gtin');
+  if (typeof body.productId === 'string') {
+    query = query.eq('id', body.productId);
+    if (body.force !== true) query = query.is('image_checked_at', null);
+  } else {
+    query = query.is('image_checked_at', null).limit(Number(env('IMAGE_BATCH', '10')));
+  }
+  const { data: products, error } = await query;
+  if (error) return json({ error: error.message }, 500);
+
+  const results = [];
+  for (const p of products ?? []) {
+    results.push({ id: p.id, name: p.name, ...(await findProductImage(db, p)) });
+  }
+  return json({ checked: results.length, results });
+});
