@@ -33,10 +33,18 @@ enum Elsewhere {
         return affiliate(URL(string: store.searchURL.replacingOccurrences(of: "{q}", with: q)))
     }
 
-    /// Adds `tag=<AMAZON_AFFILIATE_TAG>` to Amazon links when a tag is configured.
+    /// Affiliate tags per Amazon store. Associates tags only earn on the store they were made for,
+    /// so other countries (amazon.de, .fr, .es…) get their own tag later, e.g. through OneLink.
+    static var amazonTags: [String: String] {
+        var tags: [String: String] = [:]
+        if let it = AppConfig.amazonAffiliateTag { tags["amazon.it"] = it }
+        return tags
+    }
+
+    /// Adds the store's `tag=` to Amazon links when that store has a tag.
     static func affiliate(_ url: URL?) -> URL? {
-        guard let url, let tag = AppConfig.amazonAffiliateTag,
-              url.host()?.contains("amazon.") == true,
+        guard let url, let host = url.host()?.lowercased(),
+              let tag = amazonTags.first(where: { host == $0.key || host.hasSuffix("." + $0.key) })?.value,
               var c = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
         var items = (c.queryItems ?? []).filter { $0.name != "tag" }
         items.append(URLQueryItem(name: "tag", value: tag))
