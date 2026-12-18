@@ -11,12 +11,17 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, env } from '../_shared/db.ts';
 import { slugify } from '../_shared/links.ts';
 import { rehost } from '../_shared/storage.ts';
-import { bigPhoto, type Found, lookInShops, providerOrder, tokens } from '../_shared/catalogue.ts';
+import { bigPhoto, type Found, hasKey, lookInShops, providerOrder, tokens } from '../_shared/catalogue.ts';
 
 const CACHE_DAYS = Number(env('FIND_CACHE_DAYS', '14'));
 const EMPTY_CACHE_DAYS = Number(env('FIND_EMPTY_CACHE_DAYS', '2'));
-const MONTHLY_BUDGET = Number(env('FIND_MONTHLY_BUDGET', '200')); // of SerpApi's 250 free; the rest is for photos
-const DAILY_LIMIT = Number(env('FIND_DAILY_LIMIT', '40'));
+// Calls a month per provider. SerpApi: 200 of its 250 free (the rest is for photos). Serper: its 2,500 free last 6 months.
+const MONTHLY_BUDGET: Record<string, number> = {
+  google_shopping: Number(env('FIND_MONTHLY_BUDGET', '200')),
+  serper: Number(env('FIND_SERPER_MONTHLY_BUDGET', '1500')),
+  amazon: 100_000,
+};
+const DAILY_LIMIT = Number(env('FIND_DAILY_LIMIT', '300')); // all providers together
 
 type DB = ReturnType<typeof adminClient>;
 
@@ -46,7 +51,9 @@ Deno.serve(async (req) => {
     if (body.dryRun) return json({ source: 'catalogue', products: await cards(db, inCatalogue) });
 
     // 3. Look in the shops, within budget
-    if (!(await withinBudget(db))) {
+    const usable = [];
+    for (const p of providerOrder()) if (hasKey(p) && await withinBudget(db, p)) usable.push(p);
+    if (usable.length === 0) {
       return json({
         source: 'limit',
         products: await cards(db, inCatalogue),
@@ -57,7 +64,7 @@ Deno.serve(async (req) => {
     let found: Found[] = [];
     let provider = 'none';
     const notes: string[] = [];
-    for (const p of providerOrder()) {
+    for (const p of usable) {
       const r = await lookInShops(p, raw);
       if (r.paid) await db.from('provider_calls').insert({ provider: p, query: key, ok: r.status === 'ok' });
       if (r.note) notes.push(`${p}: ${r.note}`);
@@ -87,14 +94,14 @@ Deno.serve(async (req) => {
   }
 });
 
-async function withinBudget(db: DB, reserve = 0) {
+async function withinBudget(db: DB, provider: string, reserve = 0) {
   const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
   const dayStart = new Date(Date.now() - 86_400_000);
   const [{ count: month }, { count: day }] = await Promise.all([
-    db.from('provider_calls').select('id', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
+    db.from('provider_calls').select('id', { count: 'exact', head: true }).eq('provider', provider).gte('created_at', monthStart.toISOString()),
     db.from('provider_calls').select('id', { count: 'exact', head: true }).gte('created_at', dayStart.toISOString()),
   ]);
-  return (month ?? 0) < MONTHLY_BUDGET - reserve && (day ?? 0) < DAILY_LIMIT;
+  return (month ?? 0) < (MONTHLY_BUDGET[provider] ?? 0) - reserve && (day ?? 0) < DAILY_LIMIT;
 }
 
 /** Swaps a found product's small photo for the big one, once. Returns the product card when it changed. */
@@ -103,7 +110,7 @@ async function upgradePhoto(db: DB, id: string) {
   const { data: p } = await db.from('products').select('id, shopping_token, photo_upgraded_at').eq('id', id).maybeSingle();
   if (!p?.shopping_token || p.photo_upgraded_at) return { updated: false };
   // Keep 10 searches back for new queries: a small photo is better than no results.
-  if (!(await withinBudget(db, 10))) return { updated: false };
+  if (!(await withinBudget(db, 'google_shopping', 10))) return { updated: false };
   // Mark first, so two phones opening the same product don't both pay.
   const { data: claimed } = await db.from('products').update({ photo_upgraded_at: new Date().toISOString() })
     .eq('id', id).is('photo_upgraded_at', null).select('id');

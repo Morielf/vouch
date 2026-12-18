@@ -15,7 +15,9 @@ struct HomeSearch: View {
     @State private var shopResults: [ProductSummary] = []
     @State private var shopQuery: String?
     @State private var shopMessage: String?
-    @State private var findingInShops = false
+    /// The words being looked up in shops right now, if any.
+    @State private var findingQuery: String?
+    private var findingInShops: Bool { findingQuery == trimmed }
     @FocusState private var focused: Bool
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -261,6 +263,11 @@ struct HomeSearch: View {
         try? await Task.sleep(for: .milliseconds(250)) // debounce; cancelled when typing continues
         guard !Task.isCancelled else { return }
         remote = (try? await store.service.suggestions(trimmed)) ?? []
+        // Like a web search: once typing pauses, also look in the shops. The server remembers each answer.
+        guard trimmed.count >= 3 else { return }
+        try? await Task.sleep(for: .milliseconds(650))
+        guard !Task.isCancelled else { return }
+        findInShops(trimmed)
     }
 
     private func submit() {
@@ -268,28 +275,30 @@ struct HomeSearch: View {
         guard !q.isEmpty else { return }
         if let url = Elsewhere.link(in: q) { return lookup(.link(url), label: url.host() ?? "link") }
         store.addRecent(q)
-        // Already have matches: hide the keyboard so the grid shows them.
-        if !hits.isEmpty { focused = false; return }
-        if store.isDemo { return lookup(.query(q), label: q) }
         focused = false
+        if store.isDemo {
+            if hits.isEmpty { lookup(.query(q), label: q) }
+            return
+        }
         findInShops(q)
     }
 
     /// Asks the server to find the product in shops. It adds new products to Vouch and remembers the
     /// answer, so the next person searching the same words gets it straight away.
     private func findInShops(_ q: String) {
-        guard !findingInShops, shopQuery != q else { return }
-        findingInShops = true
-        focused = false
+        guard !store.isDemo, findingQuery != q, shopQuery != q else { return }
+        findingQuery = q
         Task {
-            defer { findingInShops = false }
+            defer { if findingQuery == q { findingQuery = nil } }
             do {
                 let result = try await store.service.find(q)
+                // Typing moved on: keep the answer only if it's still what's in the field.
+                guard q == trimmed else { return }
                 shopResults = result.products
                 shopMessage = result.message
                 shopQuery = q
             } catch {
-                self.error = error.localizedDescription
+                if q == trimmed { self.error = error.localizedDescription }
             }
         }
     }

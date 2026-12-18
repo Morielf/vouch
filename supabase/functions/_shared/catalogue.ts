@@ -1,8 +1,9 @@
 // Looks a product up in shop catalogues when it isn't in Vouch yet, and turns the offers into products.
-// Providers, tried in the order of FIND_PROVIDERS (default "amazon,google_shopping"):
+// Providers, tried in the order of FIND_PROVIDERS (default "amazon,serper,google_shopping"):
 //   amazon           Amazon Product Advertising API on amazon.it. Not built yet: needs an approved
 //                    Associates account (AMAZON_PAAPI_ACCESS_KEY, AMAZON_PAAPI_SECRET_KEY, AMAZON_AFFILIATE_TAG).
 //                    Skipped until those secrets exist.
+//   serper           Serper.dev Google Shopping (SERPER_API_KEY). 2,500 free searches, then about $1 per 1,000.
 //   google_shopping  SerpApi Google Shopping (SERPAPI_KEY). One search per new query, 250 free a month.
 // Never scrapes shop pages or Google directly.
 import { env } from './db.ts';
@@ -22,13 +23,14 @@ export type Found = {
 export type ProviderResult = { provider: string; status: 'ok' | 'skipped' | 'error'; found: Found[]; paid: boolean; note?: string };
 
 export function providerOrder(): string[] {
-  return (env('FIND_PROVIDERS', 'amazon,google_shopping') ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  return (env('FIND_PROVIDERS', 'amazon,serper,google_shopping') ?? '').split(',').map(s => s.trim()).filter(Boolean);
 }
 
 export async function lookInShops(provider: string, query: string): Promise<ProviderResult> {
   try {
     if (provider === 'amazon') return await fromAmazon(query);
     if (provider === 'google_shopping') return await fromGoogleShopping(query);
+    if (provider === 'serper') return await fromSerper(query);
     return { provider, status: 'skipped', found: [], paid: false, note: 'unknown provider' };
   } catch (e) {
     return { provider, status: 'error', found: [], paid: true, note: String(e).slice(0, 200) };
@@ -67,6 +69,47 @@ async function fromGoogleShopping(query: string): Promise<ProviderResult> {
   if (!res.ok) throw new Error(`serpapi ${res.status}`);
   const data = await res.json();
   return { provider: 'google_shopping', status: 'ok', found: groupOffers(query, data.shopping_results ?? []), paid: true };
+}
+
+// ---------- Google Shopping via Serper.dev ----------
+
+export function hasKey(provider: string): boolean {
+  if (provider === 'serper') return !!env('SERPER_API_KEY');
+  if (provider === 'google_shopping') return !!env('SERPAPI_KEY');
+  return !!env('AMAZON_PAAPI_ACCESS_KEY') && !!env('AMAZON_PAAPI_SECRET_KEY');
+}
+
+async function fromSerper(query: string): Promise<ProviderResult> {
+  const key = env('SERPER_API_KEY');
+  if (!key) return { provider: 'serper', status: 'skipped', found: [], paid: false, note: 'SERPER_API_KEY not set' };
+  const gl = env('PRICE_COUNTRY', 'it')!;
+  const res = await fetch('https://google.serper.dev/shopping', {
+    method: 'POST',
+    headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q: query, gl, hl: gl, num: 40 }),
+  });
+  if (!res.ok) throw new Error(`serper ${res.status}`);
+  const data = await res.json();
+  // Same shape as SerpApi's results, so grouping works the same.
+  const offers = (data.shopping ?? []).map((r: any) => ({
+    title: r.title, source: r.source, product_id: r.productId,
+    extracted_price: parsePrice(r.price), thumbnail: typeof r.imageUrl === 'string' && r.imageUrl.startsWith('http') ? r.imageUrl : undefined,
+  }));
+  return { provider: 'serper', status: 'ok', found: groupOffers(query, offers), paid: true };
+}
+
+/** "1.339,00 €", "€1,339.00" or "1339 EUR" -> 1339 */
+export function parsePrice(raw: unknown): number | undefined {
+  if (typeof raw === 'number') return raw;
+  if (typeof raw !== 'string') return undefined;
+  let s = raw.replace(/[^\d.,]/g, '');
+  if (!s) return undefined;
+  const lastComma = s.lastIndexOf(','), lastDot = s.lastIndexOf('.');
+  if (lastComma > lastDot) s = s.replace(/\./g, '').replace(',', '.');      // 1.339,00
+  else if (lastComma === -1 && /\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); // 1.339 (Italian thousands)
+  else s = s.replace(/,/g, '');                                               // 1,339.00
+  const n = Number(s);
+  return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
 /** Exported for tests: turns raw shop offers into at most 8 product models that match the query. */
