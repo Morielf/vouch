@@ -30,8 +30,13 @@ struct HomeSearch: View {
             return words.allSatisfy { hay.contains($0) }
         }
         let shops = shopQuery == trimmed ? shopResults : []
+        // The server's suggestions are fuzzy ("iPhone 17" for "iphone 18"): keep those with every word.
+        let close = remote.filter { p in
+            let hay = (p.name + " " + (p.brand ?? "")).lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
         var seen = Set(local.map(\.id))
-        let extra = (remote + shops).filter { seen.insert($0.id).inserted }
+        let extra = (close + shops).filter { seen.insert($0.id).inserted }
         return local + extra
     }
 
