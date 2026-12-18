@@ -131,6 +131,8 @@ export function groupOffers(query: string, offers: any[]): Found[] {
     if (tSet.has('compatibile') || tSet.has('compatible')) continue;
     const hits = q.filter(w => tSet.has(w)).length;
     if (hits < need) continue;
+    // Numbers in the search are the model (AirPods Pro 3 is not AirPods Pro 2): they must all be there.
+    if (q.some(w => /\d/.test(w) && !tSet.has(w))) continue;
     const name = cleanName(title);
     if (!name) continue;
     const key = [...new Set(tokens(name))].sort().join(' ');
@@ -150,7 +152,30 @@ export function groupOffers(query: string, offers: any[]): Found[] {
       tokens(g2.name).slice(1).join(' ') === tokens(g.name).join(' '));
     if (parent) { parent[1].items.push(...g.items); parent[1].score += 0.2; parent[1].catalogue ||= g.catalogue; groups.delete(k); }
   }
+  // "AirPods Pro 3 Sky" or "Galaxy S26 SM-S948" is the same model as "AirPods Pro 3" / "Galaxy S26": merge a name into a
+  // shorter one when it only adds words that aren't model words (no Pro/Max/Slim..., no plain numbers like a size).
+  const byLength = [...groups.entries()].sort((a, b) => tokens(a[1].name).length - tokens(b[1].name).length);
+  for (const [k, g] of byLength) {
+    if (!groups.has(k)) continue;
+    const mine = tokens(g.name);
+    for (const [k2, g2] of byLength) {
+      if (k2 === k || !groups.has(k2)) continue;
+      const longer = tokens(g2.name);
+      if (longer.length <= mine.length || !mine.every(w => longer.includes(w))) continue;
+      const added = longer.filter(w => !mine.includes(w));
+      if (added.some(w => VARIANTS.includes(w) || /^\d+$/.test(w))) continue;
+      g.items.push(...g2.items); g.score += 0.2; g.catalogue ||= g2.catalogue; groups.delete(k2);
+    }
+  }
   let kept = [...groups.values()];
+  // Far cheaper than the best match: a part, a game or a case listed under the product's name.
+  const mid = (g: { items: any[] }) => {
+    const ps = g.items.map(r => r.extracted_price).filter((n: unknown): n is number => typeof n === 'number' && n > 0).sort((a, b) => a - b);
+    return ps.length ? ps[Math.floor(ps.length / 2)] : null;
+  };
+  const top = [...kept].sort((a, b) => b.score - a.score)[0];
+  const topPrice = top ? mid(top) : null;
+  if (topPrice) kept = kept.filter(g => { const m = mid(g); return m === null || m >= topPrice * 0.25; });
   // One-off marketplace listings that aren't in Google's product catalogue are often odd or fake.
   // Drop them when there are enough proper matches.
   if (kept.filter(g => g.catalogue).length >= 2) kept = kept.filter(g => g.catalogue || g.items.length > 1);
@@ -197,14 +222,19 @@ const FILLER = ['5g', '4g', 'lte', 'dual', 'sim', 'esim', 'smartphone', 'cellula
   // Product-type words shops add around the name, in Italian, English and German.
   'aspirapolvere', 'scopa', 'elettrica', 'senza', 'filo', 'ricaricabile', 'cordless', 'vacuum', 'cleaner', 'akkustaubsauger',
   'staubsauger', 'kabellos', 'macchina', 'caffe', 'profumo', 'uomo', 'donna', 'unisex', 'tablet', 'notebook', 'portatile',
-  'laptop', 'orologio', 'smartwatch', 'asciugacapelli', 'phon', 'piastra', 'set', 'kit', 'confezione', 'regalo', 'gift'];
+  'laptop', 'orologio', 'smartwatch', 'asciugacapelli', 'phon', 'piastra', 'set', 'kit', 'confezione', 'regalo', 'gift',
+  'premium', 'console', 'nuove', 'nuova', 'gen', 'generazione', 'generation', 'enterprise', 'edition', 'edizione', 'terabyte',
+  'spedizione', 'gratuita', 'immediata', 'disponibile', 'sigillato', 'sealed', 'esclusiva'];
 // Spare-part words. They end a name too, and a result whose name has one is a part, not the product.
 const PART = ['stazione', 'docking', 'dock', 'base', 'spazzola', 'spazzole', 'filtro', 'filtri', 'filter', 'batteria', 'battery',
   'accessori', 'accessorio', 'accessories', 'tubo', 'testina', 'sacchetti', 'ugello', 'supporto', 'staffa', 'cinturino', 'strap',
   'ricambi', 'ricarica', 'cuscinetti', 'gommini', 'punte', 'tips'];
 const ACCESSORY = ['cover', 'custodia', 'case', 'pellicola', 'vetro', 'temperato', 'cuscinetti', 'ricambio', 'replacement', 'adapter',
-  'adattatore', 'caricatore', 'charger', 'cavo', 'cable', 'supporto', 'skin', 'ricondizionato', 'refurbished', 'usato', 'used', 'rigenerato'];
-const VARIANTS = ['pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'air', 'fe', 'kit', 'set', 'bundle', 'pack', 'combo'];
+  'adattatore', 'caricatore', 'charger', 'cavo', 'cable', 'supporto', 'skin', 'ricondizionato', 'refurbished', 'usato', 'used', 'rigenerato',
+  'recondicionado', 'reacondicionado', 'seminuovo', 'occasione', 'videogioco', 'gioco', 'game', 'giochi', 'games', 'destro', 'sinistro',
+  'singolo', 'auricolare', 'sticker', 'adesivo', 'poster', 'portachiavi', 'replica', 'dummy', 'demo'];
+const VARIANTS = ['pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'air', 'fe', 'kit', 'set', 'bundle', 'pack', 'combo',
+  'slim', 'digital', 'absolute', 'fluffy', 'extra', 'next', 'pop', 'detect', 'xl', 'se', 'neo'];
 
 export function cleanName(title: string): string | null {
   let t = title.replace(/\([^)]*\)|\[[^\]]*\]/g, ' ').split(/\s[-–|,]\s|,\s|\s\/\s/)[0];
@@ -213,7 +243,7 @@ export function cleanName(title: string): string | null {
   const stop = (w: string): boolean => {
     const k = w.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9+]/g, '');
     if (w.includes('/') && w.split('/').some(part => stop(part))) return true;      // "Viola/Oro"
-    return COLOURS.includes(k) || FILLER.includes(k) || PART.includes(k) || /^\d+(gb|tb|ml|mah|w|hz|mm|cm)$/.test(k) || /^\d+gb\+\d+gb$/.test(k);
+    return COLOURS.includes(k) || FILLER.includes(k) || PART.includes(k) || /^\d+(gb|tb|ml|mah|w|hz|mm|cm)$/.test(k) || /^\d+gb\+\d+gb$/.test(k) || /^20[12]\d$/.test(k);
   };
   while (words.length && stop(words[0])) words.shift();                    // "Smartphone Apple iPhone 15"
   const end = words.findIndex((w, i) => i > 0 && stop(w));                  // "... 256 GB Nero"
