@@ -161,7 +161,9 @@ export function groupOffers(query: string, offers: any[]): Found[] {
     for (const [k2, g2] of byLength) {
       if (k2 === k || !groups.has(k2)) continue;
       const longer = tokens(g2.name);
-      if (longer.length <= mine.length || !mine.every(w => longer.includes(w))) continue;
+      // The brand word may be missing from a seller's title ("AirPods Pro 3 Sky" vs "Apple AirPods Pro 3").
+      const core = mine.filter((w, i) => !(i === 0 && !longer.includes(w)));
+      if (core.length < 2 || longer.length < core.length || longer.join(' ') === mine.join(' ') || !core.every(w => longer.includes(w))) continue;
       const added = longer.filter(w => !mine.includes(w));
       if (added.some(w => VARIANTS.includes(w) || /^\d+$/.test(w))) continue;
       g.items.push(...g2.items); g.score += 0.2; g.catalogue ||= g2.catalogue; groups.delete(k2);
