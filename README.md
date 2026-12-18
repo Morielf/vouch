@@ -104,6 +104,30 @@ Hacker News needs no key.
 
 The database migration still has tables for accounts (profiles, saved items, reviews, helpful votes, reports). The app no longer uses them. They will be removed or reused when the backend is reworked; nothing the app does writes to them.
 
+## Searching for anything (find-products)
+
+Search isn't limited to the catalogue. When nothing in Vouch matches, the app asks the `find-products`
+edge function, which:
+
+1. returns products already in Vouch that have every word you typed;
+2. else returns the saved answer for those words, if someone searched them in the last 14 days (2 days when nothing was found);
+3. else does **one** shop lookup, groups the offers into models (colours and storage sizes merged, cases and used items left out),
+   adds each model to `products` with its price range and photo (copied into the `product-images` bucket), and saves the answer.
+
+Shop results only carry small photos, so the first time someone opens one of these products the app asks for the big photo
+from Google's catalogue page (one more search, once per product).
+
+Providers are tried in the order of `FIND_PROVIDERS` (default `amazon,google_shopping`). Amazon is a slot for the
+Product Advertising API on amazon.it and is skipped until `AMAZON_PAAPI_ACCESS_KEY` and `AMAZON_PAAPI_SECRET_KEY` exist.
+Google Shopping uses `SERPAPI_KEY`.
+
+Budget: every paid call is logged in `provider_calls`. The function stops at `FIND_MONTHLY_BUDGET` calls a month
+(default 200 of SerpApi's 250 free, leaving room for photo refreshes) and `FIND_DAILY_LIMIT` a day (default 40), and then
+shows "try again tomorrow" with whatever the catalogue has. To see what's been used: `select count(*) from provider_calls where created_at >= date_trunc('month', now());`
+
+Products added this way have `added_by = 'find:google_shopping'`. Their category is guessed from words in the shop titles;
+unknown ones have no category, so they show up in search but not in Browse.
+
 ## Product photos
 
 Each product gets one real photo, looked up once on the server and copied into the public `product-images` storage bucket (the app just shows `imageURL`, with a drawing on a coloured plate when there is none):

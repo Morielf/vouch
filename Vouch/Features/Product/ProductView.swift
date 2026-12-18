@@ -218,8 +218,30 @@ struct ProductView: View {
 
     @ViewBuilder
     private func videos(_ p: ProductSummary) -> some View {
+        if store.isDemo { sampleVideos(p) } else { youTubeLink(p) }
+    }
+
+    /// Live mode has no real video picks yet (they need the YouTube API key), so it never shows made-up ones:
+    /// one honest link to YouTube's own search instead.
+    @ViewBuilder
+    private func youTubeLink(_ p: ProductSummary) -> some View {
+        let q = "\(p.name) review".addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        if let url = URL(string: "https://www.youtube.com/results?search_query=\(q)") {
+            ShopSectionHeader(title: "Video reviews", note: "Opens YouTube") { EmptyView() }
+            Link(destination: url) {
+                Label("Watch “\(p.name)” reviews on YouTube", systemImage: "play.rectangle")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 48)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+        }
+    }
+
+    @ViewBuilder
+    private func sampleVideos(_ p: ProductSummary) -> some View {
         let picks = VideoPick.samples(for: p)
-        ShopSectionHeader(title: "Video reviews", note: store.isDemo ? "Sample picks" : "Picked by Vouch") { EmptyView() }
+        ShopSectionHeader(title: "Video reviews", note: "Sample picks") { EmptyView() }
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(picks) { v in
@@ -357,6 +379,10 @@ struct ProductView: View {
             page = p
             store.recordView(p.product)
             error = nil
+            // Products found in shops start with a small photo; the server fetches the big one once.
+            if !store.isDemo, let better = await store.service.upgradePhoto(p.product.id) {
+                page?.product = better
+            }
         } catch {
             if page == nil { self.error = error.localizedDescription }
         }

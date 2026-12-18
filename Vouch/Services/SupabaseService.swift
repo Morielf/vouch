@@ -56,6 +56,23 @@ final class SupabaseService: VouchService {
         try await rpc("search_products", QueryParams(p_query: query))
     }
 
+    private struct FindBody: Encodable, Sendable { let query: String }
+    private struct PhotoBody: Encodable, Sendable { let photoFor: String }
+
+    func find(_ query: String) async throws -> FindResult {
+        do {
+            return try await client.functions.invoke("find-products", options: FunctionInvokeOptions(body: FindBody(query: query)), decoder: JSON.decoder)
+        } catch {
+            throw readable(error)
+        }
+    }
+
+    func upgradePhoto(_ id: String) async -> ProductSummary? {
+        let result: PhotoUpgrade? = try? await client.functions.invoke(
+            "find-products", options: FunctionInvokeOptions(body: PhotoBody(photoFor: id)), decoder: JSON.decoder)
+        return result?.updated == true ? result?.product : nil
+    }
+
     private struct LookupBody: Encodable, Sendable {
         var query: String?
         var url: String?
