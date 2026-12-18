@@ -50,6 +50,15 @@ actor DemoService: VouchService {
         }.prefix(8).map { $0 }
     }
 
+    func find(_ query: String) async throws -> FindResult {
+        let found = try await suggestions(query)
+        return FindResult(products: found, source: "demo", message: found.isEmpty
+            ? "Sample mode only knows the \(data.products.count) sample products. Connect Vouch to its server to search every shop."
+            : nil)
+    }
+
+    func upgradePhoto(_ id: String) async -> ProductSummary? { nil }
+
     func lookup(_ request: LookupRequest) async throws -> LookupResult {
         // Pretend to search the platforms, so the loading state can be seen.
         try await Task.sleep(for: .seconds(1.4))

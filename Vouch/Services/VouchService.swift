@@ -11,6 +11,11 @@ protocol VouchService: Sendable {
     func stores() async throws -> [Store]
     func categoryProducts(_ slug: String) async throws -> [ProductSummary]
     func suggestions(_ query: String) async throws -> [ProductSummary]
+    /// Anything a person types: products already in Vouch, else models found in shops (with photos and prices).
+    /// Answers are saved on the server per query, so repeat searches are instant and free.
+    func find(_ query: String) async throws -> FindResult
+    /// For products found in shops: swaps the small search photo for a big one, once. Nil when nothing changed.
+    func upgradePhoto(_ id: String) async -> ProductSummary?
     /// Finds or creates the product and refreshes its comments. Can take several seconds.
     func lookup(_ request: LookupRequest) async throws -> LookupResult
     func productPage(_ id: String) async throws -> ProductPage

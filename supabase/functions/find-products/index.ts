@@ -1,0 +1,175 @@
+// POST /functions/v1/find-products   Body: { "query": "iphone 18" }  or  { "photoFor": "<product id>" }
+// Returns product cards for anything a person types, not only what's in the catalogue:
+//   1. Products already in Vouch whose name has every word of the query.
+//   2. The saved answer for this query, if it was looked up in the last FIND_CACHE_DAYS days.
+//   3. Otherwise one shop catalogue lookup (Amazon when it's set up, then Google Shopping), which
+//      creates a product for each model found, with its photo copied into the product-images bucket.
+// photoFor: shop search results only carry small photos. When someone opens a product found this way,
+// the app asks once for the big photo from Google's catalogue page (one more search, only for products people open).
+// Keeps inside the SerpApi free allowance with FIND_MONTHLY_BUDGET and FIND_DAILY_LIMIT.
+import { corsHeaders, json } from '../_shared/cors.ts';
+import { adminClient, env } from '../_shared/db.ts';
+import { slugify } from '../_shared/links.ts';
+import { rehost } from '../_shared/storage.ts';
+import { bigPhoto, type Found, lookInShops, providerOrder, tokens } from '../_shared/catalogue.ts';
+
+const CACHE_DAYS = Number(env('FIND_CACHE_DAYS', '14'));
+const EMPTY_CACHE_DAYS = Number(env('FIND_EMPTY_CACHE_DAYS', '2'));
+const MONTHLY_BUDGET = Number(env('FIND_MONTHLY_BUDGET', '200')); // of SerpApi's 250 free; the rest is for photos
+const DAILY_LIMIT = Number(env('FIND_DAILY_LIMIT', '40'));
+
+type DB = ReturnType<typeof adminClient>;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  try {
+    const body = await req.json().catch(() => ({}));
+    if (typeof body.photoFor === 'string') return json(await upgradePhoto(adminClient(), body.photoFor));
+    const raw = typeof body.query === 'string' ? body.query.trim().slice(0, 80) : '';
+    const words = tokens(raw);
+    if (words.length === 0) return json({ error: 'bad_request', message: 'Type a product name.' }, 400);
+    const key = words.join(' ');
+    const db = adminClient();
+
+    // 1. Already in Vouch
+    const inCatalogue = await catalogueMatches(db, raw, words);
+
+    // 2. Asked before
+    const { data: cached } = await db.from('search_cache').select('product_ids, fetched_at, provider').eq('query_key', key).maybeSingle();
+    if (cached) {
+      const age = (Date.now() - new Date(cached.fetched_at).getTime()) / 86_400_000;
+      const fresh = age < (cached.product_ids.length ? CACHE_DAYS : EMPTY_CACHE_DAYS);
+      if (fresh || body.dryRun) {
+        return json({ source: 'cache', products: await cards(db, merge(inCatalogue, cached.product_ids)) });
+      }
+    }
+    if (body.dryRun) return json({ source: 'catalogue', products: await cards(db, inCatalogue) });
+
+    // 3. Look in the shops, within budget
+    if (!(await withinBudget(db))) {
+      return json({
+        source: 'limit',
+        products: await cards(db, inCatalogue),
+        message: 'Vouch has looked up as many new products as it can for now. Try again tomorrow.',
+      });
+    }
+
+    let found: Found[] = [];
+    let provider = 'none';
+    const notes: string[] = [];
+    for (const p of providerOrder()) {
+      const r = await lookInShops(p, raw);
+      if (r.paid) await db.from('provider_calls').insert({ provider: p, query: key, ok: r.status === 'ok' });
+      if (r.note) notes.push(`${p}: ${r.note}`);
+      if (r.status === 'ok') { provider = p; found = r.found; if (found.length) break; }
+    }
+    if (provider === 'none') {
+      console.error('find-products: no provider worked', notes);
+      return json({ source: 'error', products: await cards(db, inCatalogue), message: 'Couldn’t reach the shops just now. Try again in a moment.' });
+    }
+
+    const ids: string[] = [];
+    for (const f of found) {
+      const id = await upsertProduct(db, f, provider).catch(e => { console.error('upsert', f.name, e); return null; });
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    await db.from('search_cache').upsert({ query_key: key, provider, product_ids: ids, fetched_at: new Date().toISOString() });
+
+    const products = await cards(db, merge(inCatalogue, ids));
+    return json({
+      source: 'live',
+      products,
+      message: products.length ? undefined : `Shops don’t have anything called “${raw}” right now. It may not be out yet, or try fewer words.`,
+    });
+  } catch (e) {
+    console.error(e);
+    return json({ error: 'server_error', message: 'Something went wrong on Vouch’s side. Try again in a moment.' }, 500);
+  }
+});
+
+async function withinBudget(db: DB, reserve = 0) {
+  const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
+  const dayStart = new Date(Date.now() - 86_400_000);
+  const [{ count: month }, { count: day }] = await Promise.all([
+    db.from('provider_calls').select('id', { count: 'exact', head: true }).gte('created_at', monthStart.toISOString()),
+    db.from('provider_calls').select('id', { count: 'exact', head: true }).gte('created_at', dayStart.toISOString()),
+  ]);
+  return (month ?? 0) < MONTHLY_BUDGET - reserve && (day ?? 0) < DAILY_LIMIT;
+}
+
+/** Swaps a found product's small photo for the big one, once. Returns the product card when it changed. */
+async function upgradePhoto(db: DB, id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { updated: false };
+  const { data: p } = await db.from('products').select('id, shopping_token, photo_upgraded_at').eq('id', id).maybeSingle();
+  if (!p?.shopping_token || p.photo_upgraded_at) return { updated: false };
+  // Keep 10 searches back for new queries: a small photo is better than no results.
+  if (!(await withinBudget(db, 10))) return { updated: false };
+  // Mark first, so two phones opening the same product don't both pay.
+  const { data: claimed } = await db.from('products').update({ photo_upgraded_at: new Date().toISOString() })
+    .eq('id', id).is('photo_upgraded_at', null).select('id');
+  if (!claimed?.length) return { updated: false };
+  await db.from('provider_calls').insert({ provider: 'google_shopping', query: `photo:${id}` });
+  const url = await bigPhoto(p.shopping_token).catch(() => null);
+  const stored = url ? await rehost(db, id, url, '-large').catch(() => null) : null;
+  if (!stored) return { updated: false };
+  await db.from('products').update({ image_url: stored }).eq('id', id);
+  const [product] = await cards(db, [id]);
+  return { updated: true, product };
+}
+
+function merge(a: string[], b: string[]) { return [...new Set([...a, ...b])]; }
+
+async function cards(db: DB, ids: string[]) {
+  if (ids.length === 0) return [];
+  const { data, error } = await db.rpc('products_by_ids', { p_ids: ids });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/** Catalogue products whose name and brand contain every word of the query. */
+async function catalogueMatches(db: DB, raw: string, words: string[]): Promise<string[]> {
+  const { data } = await db.rpc('search_products', { p_query: raw });
+  return (data ?? [])
+    .filter((p: any) => {
+      const have = new Set(tokens(`${p.brand ?? ''} ${p.name}`));
+      return words.every(w => have.has(w));
+    })
+    .map((p: any) => p.id as string);
+}
+
+/** Same model, ignoring the brand word: "Apple iPhone 17" and "iPhone 17" match, "iPhone 17 Pro" doesn't. */
+function modelKey(name: string, brand: string | null) {
+  const b = brand ? tokens(brand) : [];
+  return [...new Set(tokens(name).filter(w => !b.includes(w)))].sort().join(' ');
+}
+
+async function upsertProduct(db: DB, f: Found, provider: string): Promise<string | null> {
+  const want = modelKey(f.name, f.brand);
+  // Reuse a product we already have for this model (catalogue or an earlier search).
+  const { data: near } = await db.rpc('search_products', { p_query: f.name });
+  const same = (near ?? []).find((p: any) => modelKey(p.name, p.brand ?? f.brand) === want);
+  if (same) return same.id;
+
+  const slug = slugify(f.name);
+  const { data: bySlug } = await db.from('products').select('id').eq('slug', slug).maybeSingle();
+  if (bySlug) return bySlug.id;
+
+  const now = new Date().toISOString();
+  const price = f.price ? {
+    price_min: Math.floor(f.price.min / 10) * 10,
+    price_max: Math.max(Math.ceil(f.price.max / 10) * 10, Math.floor(f.price.min / 10) * 10 + 10),
+    price_source: 'google_shopping', price_checked_at: now,
+  } : { price_source: 'none' };
+  const { data: row, error } = await db.from('products').insert({
+    slug, name: f.name, brand: f.brand, category_slug: f.category, added_by: `find:${provider}`, ...price,
+    // Marked as checked so the photo lookup in `search` doesn't spend another search on it.
+    image_source: f.image ? provider : 'none', image_credit: f.shop, image_checked_at: now, shopping_token: f.token,
+  }).select('id').single();
+  if (error) throw error;
+
+  if (f.image) {
+    const stored = await rehost(db, row.id, f.image).catch(() => null);
+    await db.from('products').update({ image_url: stored ?? f.image }).eq('id', row.id);
+  }
+  return row.id;
+}

@@ -11,6 +11,11 @@ struct HomeSearch: View {
     @State private var query = ""
     @State private var filter = ProductFilter()
     @State private var remote: [ProductSummary] = []
+    /// Products found in shops for `shopQuery` (anything not in the catalogue, like a phone that just came out).
+    @State private var shopResults: [ProductSummary] = []
+    @State private var shopQuery: String?
+    @State private var shopMessage: String?
+    @State private var findingInShops = false
     @FocusState private var focused: Bool
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -24,7 +29,9 @@ struct HomeSearch: View {
                 .joined(separator: " ").lowercased()
             return words.allSatisfy { hay.contains($0) }
         }
-        let extra = remote.filter { r in !local.contains { $0.id == r.id } }
+        let shops = shopQuery == trimmed ? shopResults : []
+        var seen = Set(local.map(\.id))
+        let extra = (remote + shops).filter { seen.insert($0.id).inserted }
         return local + extra
     }
 
@@ -57,6 +64,8 @@ struct HomeSearch: View {
             if let q = UserDefaults.standard.string(forKey: "VouchSearch"), query.isEmpty {
                 query = q
                 active = true
+                // `-VouchSearchSubmit YES` also presses Search.
+                if UserDefaults.standard.bool(forKey: "VouchSearchSubmit") { submit() }
             }
         }
     }
@@ -172,13 +181,31 @@ struct HomeSearch: View {
     @ViewBuilder private var results: some View {
         let base = hits
         let shown = filter.apply(base) { store.topCategory(of: $0)?.slug }
-        if base.isEmpty {
-            ContentUnavailableView {
-                Label("Nothing found yet", systemImage: "magnifyingglass")
-            } description: {
-                Text("Press Search to look for “\(trimmed)” on every platform.")
-            } actions: {
-                Button("Search everywhere") { submit() }.buttonStyle(.borderedProminent)
+        if findingInShops && base.isEmpty {
+            findingRow
+        } else if base.isEmpty {
+            if store.isDemo {
+                ContentUnavailableView {
+                    Label("Nothing found yet", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Press Search to look for “\(trimmed)” on every platform.")
+                } actions: {
+                    Button("Search everywhere") { submit() }.buttonStyle(.borderedProminent)
+                }
+            } else if shopQuery == trimmed {
+                ContentUnavailableView {
+                    Label("No “\(trimmed)” in shops", systemImage: "bag")
+                } description: {
+                    Text(shopMessage ?? "Shops don’t have anything by that name right now. Check the spelling or try fewer words.")
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("Not in Vouch yet", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Search the shops for “\(trimmed)”. Vouch adds what it finds, with photos and prices.")
+                } actions: {
+                    Button("Search shops") { findInShops(trimmed) }.buttonStyle(.borderedProminent)
+                }
             }
         } else {
             FilterBar(filter: $filter, showCategories: true)
@@ -190,7 +217,35 @@ struct HomeSearch: View {
             } else {
                 ProductGrid(products: shown).padding(.horizontal, 16)
             }
+            moreFromShops
         }
+    }
+
+    /// Under results from the catalogue: the model you want may be newer than anything in it.
+    @ViewBuilder private var moreFromShops: some View {
+        if findingInShops {
+            findingRow
+        } else if !store.isDemo && shopQuery != trimmed {
+            Button { findInShops(trimmed) } label: {
+                Label("Not here? Search shops for “\(trimmed)”", systemImage: "bag")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .padding(.horizontal, 16)
+        } else if let shopMessage, shopQuery == trimmed {
+            Text(shopMessage).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+        }
+    }
+
+    private var findingRow: some View {
+        HStack(spacing: 12) {
+            ProgressView()
+            Text("Looking in shops for “\(trimmed)”…").font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, minHeight: 80)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Actions
@@ -208,9 +263,30 @@ struct HomeSearch: View {
         guard !q.isEmpty else { return }
         if let url = Elsewhere.link(in: q) { return lookup(.link(url), label: url.host() ?? "link") }
         store.addRecent(q)
-        // Already have matches on the phone: hide the keyboard so the grid shows them.
+        // Already have matches: hide the keyboard so the grid shows them.
         if !hits.isEmpty { focused = false; return }
-        lookup(.query(q), label: q)
+        if store.isDemo { return lookup(.query(q), label: q) }
+        focused = false
+        findInShops(q)
+    }
+
+    /// Asks the server to find the product in shops. It adds new products to Vouch and remembers the
+    /// answer, so the next person searching the same words gets it straight away.
+    private func findInShops(_ q: String) {
+        guard !findingInShops, shopQuery != q else { return }
+        findingInShops = true
+        focused = false
+        Task {
+            defer { findingInShops = false }
+            do {
+                let result = try await store.service.find(q)
+                shopResults = result.products
+                shopMessage = result.message
+                shopQuery = q
+            } catch {
+                self.error = error.localizedDescription
+            }
+        }
     }
 
     private func lookup(_ request: LookupRequest, label: String) {

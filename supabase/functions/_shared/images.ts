@@ -6,6 +6,7 @@
 // Never scrapes Google Images or shop pages. Each product is looked up once (image_checked_at).
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { env } from './db.ts';
+import { rehost } from './storage.ts';
 
 export type ImageResult = {
   status: 'found' | 'none' | 'skipped' | 'error';
@@ -123,18 +124,4 @@ async function catalogueImage(token: string, key: string): Promise<string | null
   const thumbs: unknown[] = data?.product_results?.thumbnails ?? [];
   const first = thumbs.find(t => typeof t === 'string') as string | undefined;
   return first ?? null;
-}
-
-async function rehost(db: SupabaseClient, productId: string, url: string): Promise<string | null> {
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  const type = res.headers.get('content-type') ?? 'image/jpeg';
-  if (!type.startsWith('image/')) return null;
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (bytes.length > 3_000_000) return null;
-  const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
-  const path = `${productId}.${ext}`;
-  const { error } = await db.storage.from('product-images').upload(path, bytes, { contentType: type, upsert: true });
-  if (error) return null;
-  return db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
 }

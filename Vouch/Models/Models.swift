@@ -224,5 +224,19 @@ struct LookupResult: Codable, Sendable {
     let name: String
 }
 
+/// Products for anything typed in search: catalogue matches first, then models found in shops.
+struct FindResult: Codable, Sendable {
+    let products: [ProductSummary]
+    /// cache | live | catalogue | limit | error | demo
+    let source: String
+    /// Safe to show as is, e.g. why nothing was found.
+    let message: String?
+}
+
+struct PhotoUpgrade: Codable, Sendable {
+    let updated: Bool
+    let product: ProductSummary?
+}
+
 
 

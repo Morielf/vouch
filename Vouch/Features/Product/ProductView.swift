@@ -357,6 +357,10 @@ struct ProductView: View {
             page = p
             store.recordView(p.product)
             error = nil
+            // Products found in shops start with a small photo; the server fetches the big one once.
+            if !store.isDemo, let better = await store.service.upgradePhoto(p.product.id) {
+                page?.product = better
+            }
         } catch {
             if page == nil { self.error = error.localizedDescription }
         }
