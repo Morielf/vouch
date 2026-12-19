@@ -11,7 +11,8 @@ import { corsHeaders, json } from '../_shared/cors.ts';
 import { adminClient, env } from '../_shared/db.ts';
 import { slugify } from '../_shared/links.ts';
 import { rehost } from '../_shared/storage.ts';
-import { bigPhoto, type Found, hasKey, lookInShops, providerOrder, tokens } from '../_shared/catalogue.ts';
+import { bigPhoto, hasKey, lookInShops, providerOrder } from '../_shared/catalogue.ts';
+import { canonicalQuery, type Found, tokens } from '../_shared/grouping.ts';
 
 const CACHE_DAYS = Number(env('FIND_CACHE_DAYS', '14'));
 const EMPTY_CACHE_DAYS = Number(env('FIND_EMPTY_CACHE_DAYS', '2'));
@@ -23,6 +24,9 @@ const MONTHLY_BUDGET: Record<string, number> = {
 };
 const DAILY_LIMIT = Number(env('FIND_DAILY_LIMIT', '300')); // all providers together
 
+// Part of the saved-answer key. Raise it when grouping changes, so answers made by the old rules aren't reused.
+const GROUPING_VERSION = 'v2';
+
 type DB = ReturnType<typeof adminClient>;
 
 Deno.serve(async (req) => {
@@ -30,10 +34,11 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     if (typeof body.photoFor === 'string') return json(await upgradePhoto(adminClient(), body.photoFor));
-    const raw = typeof body.query === 'string' ? body.query.trim().slice(0, 80) : '';
+    const typed = typeof body.query === 'string' ? body.query.trim().slice(0, 80) : '';
+    const raw = canonicalQuery(typed);
     const words = tokens(raw);
     if (words.length === 0) return json({ error: 'bad_request', message: 'Type a product name.' }, 400);
-    const key = words.join(' ');
+    const key = `${GROUPING_VERSION}:${words.join(' ')}`;
     const db = adminClient();
 
     // 1. Already in Vouch
@@ -66,7 +71,7 @@ Deno.serve(async (req) => {
     const notes: string[] = [];
     for (const p of usable) {
       const r = await lookInShops(p, raw);
-      if (r.paid) await db.from('provider_calls').insert({ provider: p, query: key, ok: r.status === 'ok' });
+      if (r.paid) await db.from('provider_calls').insert({ provider: p, query: words.join(' '), ok: r.status === 'ok' });
       if (r.note) notes.push(`${p}: ${r.note}`);
       if (r.status === 'ok') { provider = p; found = r.found; if (found.length) break; }
     }
@@ -76,17 +81,19 @@ Deno.serve(async (req) => {
     }
 
     const ids: string[] = [];
+    const photos: Promise<void>[] = [];
     for (const f of found) {
-      const id = await upsertProduct(db, f, provider).catch(e => { console.error('upsert', f.name, e); return null; });
+      const id = await upsertProduct(db, f, provider, photos).catch(e => { console.error('upsert', f.name, e); return null; });
       if (id && !ids.includes(id)) ids.push(id);
     }
+    await Promise.all(photos);
     await db.from('search_cache').upsert({ query_key: key, provider, product_ids: ids, fetched_at: new Date().toISOString() });
 
     const products = await cards(db, merge(inCatalogue, ids));
     return json({
       source: 'live',
       products,
-      message: products.length ? undefined : `Shops don’t have anything called “${raw}” right now. It may not be out yet, or try fewer words.`,
+      message: products.length ? undefined : `Shops don’t have anything called “${typed}” right now. It may not be out yet, or try fewer words.`,
     });
   } catch (e) {
     console.error(e);
@@ -150,7 +157,8 @@ function modelKey(name: string, brand: string | null) {
   return [...new Set(tokens(name).filter(w => !b.includes(w)))].sort().join(' ');
 }
 
-async function upsertProduct(db: DB, f: Found, provider: string): Promise<string | null> {
+/** Finds or adds the product. Photo copies are started and added to `photos`, so many can run at once. */
+async function upsertProduct(db: DB, f: Found, provider: string, photos: Promise<void>[]): Promise<string | null> {
   const want = modelKey(f.name, f.brand);
   // Reuse a product we already have for this model (catalogue or an earlier search).
   const { data: near } = await db.rpc('search_products', { p_query: f.name });
@@ -174,9 +182,12 @@ async function upsertProduct(db: DB, f: Found, provider: string): Promise<string
   }).select('id').single();
   if (error) throw error;
 
-  if (f.image) {
-    const stored = await rehost(db, row.id, f.image).catch(() => null);
-    await db.from('products').update({ image_url: stored ?? f.image }).eq('id', row.id);
-  }
+  if (f.image) photos.push(savePhoto(db, row.id, f.image));
   return row.id;
+}
+
+async function savePhoto(db: DB, id: string, image: string): Promise<void> {
+  const stored = await rehost(db, id, image).catch(() => null);
+  const { error } = await db.from('products').update({ image_url: stored ?? image }).eq('id', id);
+  if (error) console.error('photo', id, error);
 }
