@@ -1,13 +1,16 @@
 import SwiftUI
 
-/// Product page (design B v4). Order, as decided: photo and verdict %, AI summary, video reviews,
-/// Known for (praised and complaints), specialist sites, Reddit/Amazon/TikTok links,
+/// Product page (design B v4). Order, as decided: photo and verdict %, AI summary of web reviews with good and bad
+/// points (sample mode: of comments, with Known for further down), video reviews, specialist sites, Reddit/Amazon/TikTok links,
 /// top comments per platform, Vouch reviews. The Buy bar stays fixed at the bottom.
 struct ProductView: View {
     @Environment(AppStore.self) private var store
     let route: ProductRoute
 
     @State private var page: ProductPage?
+    /// Live mode: the summary comes from web reviews, not from comments. Nil while it loads.
+    @State private var webReviews: WebReviews?
+    @State private var openPoint: WebReviews.Point?
     @State private var error: String?
     @State private var platform: Platform?
     @State private var filter: Sentiment?
@@ -55,6 +58,9 @@ struct ProductView: View {
         .sheet(item: $openKeyword) { k in
             if let page { KeywordSheet(keyword: k, page: page, open: { openKeyword = nil; openComment = $0 }) }
         }
+        .sheet(item: $openPoint) { p in
+            if let webReviews { WebPointSheet(point: p, reviews: webReviews) }
+        }
         .sheet(item: $openComment) { CommentSheet(comment: $0) }
         .sheet(isPresented: $showSplit) {
             if let insight = page?.insight { SplitDetailSheet(insight: insight) }
@@ -95,7 +101,10 @@ struct ProductView: View {
                     top(page)
                     if store.isDemo { SampleDataBanner().padding(.top, 14) }
 
-                    if let insight = page.insight {
+                    if !store.isDemo {
+                        WebReviewsSection(reviews: webReviews) { openPoint = $0 }
+                            .padding(.top, 18)
+                    } else if let insight = page.insight {
                         SummaryCard(insight: insight, open: { openKeyword = $0 })
                             .padding(.top, 18)
                     } else {
@@ -104,7 +113,7 @@ struct ProductView: View {
 
                     videos(p)
 
-                    if let insight = page.insight {
+                    if store.isDemo, let insight = page.insight {
                         KnownForSection(insight: insight) { openKeyword = $0 }
                     }
 
@@ -158,7 +167,7 @@ struct ProductView: View {
                     .disabled(page.insight == nil)
             }
 
-            if let insight = page.insight, !insight.keywords.isEmpty {
+            if store.isDemo, let insight = page.insight, !insight.keywords.isEmpty {
                 HStack(spacing: 10) {
                     verdictCard("Loved for", insight.praised.prefix(2).map(\.label), .positive, insight.praised.first)
                     verdictCard("Watch out for", insight.complaints.prefix(2).map(\.label), .negative, insight.complaints.first)
@@ -379,6 +388,10 @@ struct ProductView: View {
             page = p
             store.recordView(p.product)
             error = nil
+            if !store.isDemo, webReviews?.status != .ok {
+                let id = p.product.id
+                Task { webReviews = await store.service.webReviews(id) }
+            }
             // Products found in shops start with a small photo; the server fetches the big one once.
             if !store.isDemo, let better = await store.service.upgradePhoto(p.product.id) {
                 page?.product = better

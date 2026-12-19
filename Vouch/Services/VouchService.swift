@@ -16,6 +16,8 @@ protocol VouchService: Sendable {
     func find(_ query: String) async throws -> FindResult
     /// For products found in shops: swaps the small search photo for a big one, once. Nil when nothing changed.
     func upgradePhoto(_ id: String) async -> ProductSummary?
+    /// The AI summary of web reviews. The first time for a product it takes several seconds. Never throws: says why it's missing instead.
+    func webReviews(_ id: String) async -> WebReviews
     /// Finds or creates the product and refreshes its comments. Can take several seconds.
     func lookup(_ request: LookupRequest) async throws -> LookupResult
     func productPage(_ id: String) async throws -> ProductPage

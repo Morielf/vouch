@@ -71,7 +71,7 @@ The Supabase free plan covers this. Nothing below costs money unless you choose 
    ```
 3. **Secrets:** copy `supabase/.env.example` to `supabase/.env`, fill in the keys (see the next section), then
    `supabase secrets set --env-file supabase/.env`
-4. **Functions:** `supabase functions deploy search analyze refresh-prices refresh-images`
+4. **Functions:** `supabase functions deploy search analyze refresh-prices refresh-images find-products review-summary`
 5. **App:** in `Config/Secrets.xcconfig` set `SUPABASE_HOST` (e.g. `abcd1234.supabase.co`, no `https://`) and `SUPABASE_ANON_KEY` (Project Settings > API). Run `xcodegen generate` and build. The "Sample data" banner disappears.
 
 ## Keys you need to provide
@@ -99,6 +99,17 @@ Hacker News needs no key.
 2. `analyze` sends up to about 40 comments (most liked per platform, plus Vouch reviews) to the model in one request. It returns a tag for each comment, one or two summary sentences with the comments behind each, and up to 5 praised and 5 complaint topics found in at least 2 comments. The server checks every reference before saving.
 3. The likes split is plain SQL over the tags: YouTube likes, Bluesky likes, Stack Exchange votes and Vouch Helpful votes. Hacker News (no comment scores) and Reddit (links only) aren't counted.
 4. Vouch reviews count toward the summary and the split, and are always shown in their own section.
+
+## Summary of web reviews (review-summary)
+
+In live mode the summary on a product page comes from reviews on the web, not from comments. The first time someone opens a
+product, the `review-summary` function does three Google searches through Serper (pros and cons in English, in Italian, and
+problems) and one AI request, then saves the result in `product_web_reviews` for 30 days (3 days when there were too few reviews).
+
+- It reads Google's excerpts, not the review pages themselves. Shops, the brand's own site and other models are left out.
+- It lists up to 5 good and 5 bad points. Each needs a quote that is really in the excerpt it names, or it's dropped, so some products show fewer.
+- Limits: `SUMMARY_DAILY_LIMIT` (15 new summaries a day) and `SUMMARY_SERPER_MONTHLY_LIMIT` (no new summaries once Serper has had 1,000 calls this month, so search keeps the rest).
+- Needs `AI_API_KEY` and `SERPER_API_KEY`. Test the checks with `node --test supabase/functions/_shared/webreviews.test.ts`.
 
 ## Accounts (not in the TestFlight version)
 

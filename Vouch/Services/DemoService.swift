@@ -59,6 +59,8 @@ actor DemoService: VouchService {
 
     func upgradePhoto(_ id: String) async -> ProductSummary? { nil }
 
+    func webReviews(_ id: String) async -> WebReviews { WebReviews(status: .unavailable) }
+
     func lookup(_ request: LookupRequest) async throws -> LookupResult {
         // Pretend to search the platforms, so the loading state can be seen.
         try await Task.sleep(for: .seconds(1.4))

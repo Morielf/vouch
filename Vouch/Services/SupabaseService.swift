@@ -73,6 +73,17 @@ final class SupabaseService: VouchService {
         return result?.updated == true ? result?.product : nil
     }
 
+    private struct ReviewsBody: Encodable, Sendable { let productId: String }
+
+    func webReviews(_ id: String) async -> WebReviews {
+        do {
+            return try await client.functions.invoke(
+                "review-summary", options: FunctionInvokeOptions(body: ReviewsBody(productId: id)), decoder: JSON.decoder)
+        } catch {
+            return WebReviews(status: .unavailable)
+        }
+    }
+
     private struct LookupBody: Encodable, Sendable {
         var query: String?
         var url: String?
