@@ -15,11 +15,12 @@ export function providerOrder(): string[] {
   return (env('FIND_PROVIDERS', 'amazon,serper,google_shopping') ?? '').split(',').map(s => s.trim()).filter(Boolean);
 }
 
-export async function lookInShops(provider: string, query: string): Promise<ProviderResult> {
+/** `searchText` is what the shop search gets; results are still matched against `query`. */
+export async function lookInShops(provider: string, query: string, searchText = query): Promise<ProviderResult> {
   try {
     if (provider === 'amazon') return await fromAmazon(query);
-    if (provider === 'google_shopping') return await fromGoogleShopping(query);
-    if (provider === 'serper') return await fromSerper(query);
+    if (provider === 'google_shopping') return await fromGoogleShopping(query, searchText);
+    if (provider === 'serper') return await fromSerper(query, searchText);
     return { provider, status: 'skipped', found: [], paid: false, note: 'unknown provider' };
   } catch (e) {
     return { provider, status: 'error', found: [], paid: true, note: String(e).slice(0, 200) };
@@ -50,11 +51,11 @@ export async function bigPhoto(token: string): Promise<string | null> {
   return (thumbs.find(t => typeof t === 'string') as string | undefined) ?? null;
 }
 
-async function fromGoogleShopping(query: string): Promise<ProviderResult> {
+async function fromGoogleShopping(query: string, searchText: string): Promise<ProviderResult> {
   const key = env('SERPAPI_KEY');
   if (!key) return { provider: 'google_shopping', status: 'skipped', found: [], paid: false, note: 'SERPAPI_KEY not set' };
   const gl = env('PRICE_COUNTRY', 'it');
-  const res = await fetch(`https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(query)}&gl=${gl}&hl=${gl}&api_key=${key}`);
+  const res = await fetch(`https://serpapi.com/search.json?engine=google_shopping&q=${encodeURIComponent(searchText)}&gl=${gl}&hl=${gl}&api_key=${key}`);
   if (!res.ok) throw new Error(`serpapi ${res.status}`);
   const data = await res.json();
   return { provider: 'google_shopping', status: 'ok', found: groupOffers(query, data.shopping_results ?? []), paid: true };
@@ -68,14 +69,14 @@ export function hasKey(provider: string): boolean {
   return !!env('AMAZON_PAAPI_ACCESS_KEY') && !!env('AMAZON_PAAPI_SECRET_KEY');
 }
 
-async function fromSerper(query: string): Promise<ProviderResult> {
+async function fromSerper(query: string, searchText: string): Promise<ProviderResult> {
   const key = env('SERPER_API_KEY');
   if (!key) return { provider: 'serper', status: 'skipped', found: [], paid: false, note: 'SERPER_API_KEY not set' };
   const gl = env('PRICE_COUNTRY', 'it')!;
   const res = await fetch('https://google.serper.dev/shopping', {
     method: 'POST',
     headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ q: query, gl, hl: gl, num: 40 }),
+    body: JSON.stringify({ q: searchText, gl, hl: gl, num: 40 }),
   });
   if (!res.ok) throw new Error(`serper ${res.status}`);
   const data = await res.json();

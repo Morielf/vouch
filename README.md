@@ -111,7 +111,7 @@ edge function, which:
 
 1. returns products already in Vouch that have every word you typed;
 2. else returns the saved answer for those words, if someone searched them in the last 14 days (2 days when nothing was found);
-3. else does **one** shop lookup, groups the offers into models (colours and storage sizes merged, cases and used items left out),
+3. else does **one** shop lookup (a second one for "… prezzo" when the first finds no product; typos count when nothing matches exactly), groups the offers into models (colours and storage sizes merged, cases and used items left out),
    keeps up to 20 models, adds each model to `products` with its price range and photo (copied into the `product-images` bucket), and saves the answer.
 
 Shop results only carry small photos, so the first time someone opens one of these products the app asks for the big photo

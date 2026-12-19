@@ -50,10 +50,47 @@ const TYPE_WORDS = [
 ].map(group => group.flatMap(tokens));
 const sameWords = (w: string): string[] => TYPE_WORDS.find(group => group.includes(w)) ?? [w];
 
+/** Letters to add, drop or change to turn one word into the other. */
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next.push(Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+/** Short words and anything with a number must be exact: "iphone 17" is never "iphone 18". */
+function isCloseWord(typed: string, word: string): boolean {
+  if (typed === word) return true;
+  if (typed.length < 5 || /\d/.test(typed + word)) return false;
+  return editDistance(typed, word) <= 2 && (typed[0] === word[0] || editDistance(typed, word) === 1);
+}
+
+/** True when every typed word is in the name, give or take a typo ("airpds pro", "wh1000xm6"). */
+export function isCloseMatch(query: string, name: string): boolean {
+  const words = tokens(name);
+  // "wh1000xm6" typed for "WH-1000XM6": also compare with neighbouring words joined.
+  const candidates = [...words, ...words.slice(1).map((w, i) => words[i] + w)];
+  const typed = tokens(query);
+  return typed.length > 0 && typed.every(t => candidates.some(c => isCloseWord(t, c)));
+}
+
 const MAX_MODELS = 20;
 
-/** Turns raw shop offers into at most MAX_MODELS product models that match the query. */
+/** Turns raw shop offers into at most MAX_MODELS product models that match the query. Typos count only when nothing matches exactly. */
 export function groupOffers(query: string, offers: any[]): Found[] {
+  const exact = groupMatching(query, offers);
+  if (exact.length > 0) return exact;
+  const close = offers.filter(r => isCloseMatch(query, String(r.title ?? '')));
+  // Group by the shops' own spelling, so accessories are still left out.
+  return close.length > 0 ? groupMatching(query, close, true) : [];
+}
+
+function groupMatching(query: string, offers: any[], matched = false): Found[] {
   const q = tokens(query);
   const qSet = new Set(q.flatMap(sameWords));
   // "headphones" asks for a kind of product, so prices and model names can be anything.
@@ -73,9 +110,9 @@ export function groupOffers(query: string, offers: any[]): Found[] {
     if (firstHit > 0 && t.slice(0, firstHit).some(w => (PART.includes(w) || w === 'per' || w === 'for') && !qSet.has(w))) continue;
     if (tSet.has('compatibile') || tSet.has('compatible')) continue;
     const hits = q.filter(w => sameWords(w).some(s => tSet.has(s))).length;
-    if (hits < need) continue;
+    if (!matched && hits < need) continue;
     // Numbers in the search are the model (AirPods Pro 3 is not AirPods Pro 2): they must all be there.
-    if (q.some(w => /\d/.test(w) && !tSet.has(w))) continue;
+    if (!matched && q.some(w => /\d/.test(w) && !tSet.has(w))) continue;
     const name = cleanName(title);
     if (!name) continue;
     const key = [...new Set(tokens(name))].sort().join(' ');

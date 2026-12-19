@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canonicalQuery, cleanName, groupOffers } from './grouping.ts';
+import { canonicalQuery, cleanName, groupOffers, isCloseMatch } from './grouping.ts';
 
 const offer = (title: string, extracted_price: number) => ({ title, extracted_price, product_id: title, source: 'Shop' });
 const names = (query: string, offers: any[]) => groupOffers(query, offers).map(f => f.name);
@@ -58,4 +58,24 @@ test('description words are not a product name', () => {
   assert.equal(cleanName('Sony WH-1000XM6 riduzione del rumore'), 'Sony WH-1000XM6');
   assert.equal(cleanName('Cuffie wireless con riduzione del rumore'), null);
   assert.equal(cleanName('cuffie da studio professionali'), null);
+});
+
+test('misspelled words still match the product', () => {
+  for (const [typed, name] of [['airpds pro', 'Apple AirPods Pro 3'], ['ifone duo', 'Apple iPhone Duo'], ['sony wh1000xm6', 'Sony WH-1000XM6'],
+    ['hedphones', 'JBL Tune Headphones'], ['samsng galxy s26', 'Samsung Galaxy S26']]) {
+    assert.ok(isCloseMatch(typed, name), `${typed} should match ${name}`);
+  }
+});
+
+test('close matching never swaps model numbers or unrelated products', () => {
+  for (const [typed, name] of [['iphone 17', 'Apple iPhone 18'], ['sony wh1000xm6', 'Sony WH-1000XM5'], ['dyson v15', 'Dyson V12'],
+    ['airpds pro', 'Galaxy Buds Pro'], ['bose', 'Hose'], ['', 'Apple iPhone 18']]) {
+    assert.ok(!isCloseMatch(typed, name), `${typed} should not match ${name}`);
+  }
+});
+
+test('a misspelled search uses the close shop titles only when nothing matches exactly', () => {
+  assert.deepEqual(names('airpds pro', [offer('Apple AirPods Pro 3', 229), offer('Custodia AirPods Pro', 12)]), ['Apple AirPods Pro 3']);
+  assert.deepEqual(names('sony wh1000xm6', [offer('Cuffie Sony WH-1000XM6', 380), offer('Sony WH-1000XM5', 300)]), ['Sony WH-1000XM6']);
+  assert.deepEqual(names('bosch', [offer('Bosch Serie 4', 100), offer('Bosh Trapano X1', 100)]), ['Bosch Serie 4']);
 });

@@ -12,7 +12,7 @@ import { adminClient, env } from '../_shared/db.ts';
 import { slugify } from '../_shared/links.ts';
 import { rehost } from '../_shared/storage.ts';
 import { bigPhoto, hasKey, lookInShops, providerOrder } from '../_shared/catalogue.ts';
-import { canonicalQuery, type Found, tokens } from '../_shared/grouping.ts';
+import { canonicalQuery, type Found, isCloseMatch, tokens } from '../_shared/grouping.ts';
 
 const CACHE_DAYS = Number(env('FIND_CACHE_DAYS', '14'));
 const EMPTY_CACHE_DAYS = Number(env('FIND_EMPTY_CACHE_DAYS', '2'));
@@ -25,7 +25,9 @@ const MONTHLY_BUDGET: Record<string, number> = {
 const DAILY_LIMIT = Number(env('FIND_DAILY_LIMIT', '300')); // all providers together
 
 // Part of the saved-answer key. Raise it when grouping changes, so answers made by the old rules aren't reused.
-const GROUPING_VERSION = 'v2';
+const GROUPING_VERSION = 'v3';
+// A plain name can bring back only covers and parts. Asking for its price ("iphone duo prezzo") brings back the product.
+const RETRY_WORD = env('FIND_RETRY_WORD', 'prezzo');
 
 type DB = ReturnType<typeof adminClient>;
 
@@ -69,11 +71,16 @@ Deno.serve(async (req) => {
     let found: Found[] = [];
     let provider = 'none';
     const notes: string[] = [];
-    for (const p of usable) {
-      const r = await lookInShops(p, raw);
-      if (r.paid) await db.from('provider_calls').insert({ provider: p, query: words.join(' '), ok: r.status === 'ok' });
-      if (r.note) notes.push(`${p}: ${r.note}`);
-      if (r.status === 'ok') { provider = p; found = r.found; if (found.length) break; }
+    search: for (const p of usable) {
+      for (const searchText of [raw, `${raw} ${RETRY_WORD}`]) {
+        const r = await lookInShops(p, raw, searchText);
+        if (r.paid) await db.from('provider_calls').insert({ provider: p, query: tokens(searchText).join(' '), ok: r.status === 'ok' });
+        if (r.note) notes.push(`${p}: ${r.note}`);
+        if (r.status !== 'ok') break; // the provider is down or refused: a second try won't help
+        provider = p;
+        found = r.found;
+        if (found.length) break search;
+      }
     }
     if (provider === 'none') {
       console.error('find-products: no provider worked', notes);
@@ -140,15 +147,12 @@ async function cards(db: DB, ids: string[]) {
   return data ?? [];
 }
 
-/** Catalogue products whose name and brand contain every word of the query. */
+/** Catalogue products with every word of the query in their name or brand. Without any, the ones a typo away. */
 async function catalogueMatches(db: DB, raw: string, words: string[]): Promise<string[]> {
   const { data } = await db.rpc('search_products', { p_query: raw });
-  return (data ?? [])
-    .filter((p: any) => {
-      const have = new Set(tokens(`${p.brand ?? ''} ${p.name}`));
-      return words.every(w => have.has(w));
-    })
-    .map((p: any) => p.id as string);
+  const near: { id: string; text: string }[] = (data ?? []).map((p: any) => ({ id: p.id, text: `${p.brand ?? ''} ${p.name}` }));
+  const exact = near.filter(p => { const have = new Set(tokens(p.text)); return words.every(w => have.has(w)); });
+  return (exact.length > 0 ? exact : near.filter(p => isCloseMatch(raw, p.text))).map(p => p.id);
 }
 
 /** Same model, ignoring the brand word: "Apple iPhone 17" and "iPhone 17" match, "iPhone 17 Pro" doesn't. */
