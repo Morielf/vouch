@@ -33,11 +33,15 @@ enum Elsewhere {
         return affiliate(URL(string: store.searchURL.replacingOccurrences(of: "{q}", with: q)))
     }
 
+    /// Vouch's amazon.it Associates tracking id. Public (it appears in every link), so it lives in code
+    /// as a fallback for builds where AMAZON_AFFILIATE_TAG is empty.
+    static let defaultAmazonItTag = "vouchapp0e-21"
+
     /// Affiliate tags per Amazon store. Associates tags only earn on the store they were made for,
     /// so other countries (amazon.de, .fr, .es…) get their own tag later, e.g. through OneLink.
     static var amazonTags: [String: String] {
         var tags: [String: String] = [:]
-        if let it = AppConfig.amazonAffiliateTag { tags["amazon.it"] = it }
+        tags["amazon.it"] = AppConfig.amazonAffiliateTag ?? defaultAmazonItTag
         return tags
     }
 

@@ -71,7 +71,7 @@ The Supabase free plan covers this. Nothing below costs money unless you choose 
    ```
 3. **Secrets:** copy `supabase/.env.example` to `supabase/.env`, fill in the keys (see the next section), then
    `supabase secrets set --env-file supabase/.env`
-4. **Functions:** `supabase functions deploy search analyze refresh-prices refresh-images`
+4. **Functions:** `supabase functions deploy search analyze refresh-prices refresh-images find-products review-summary`
 5. **App:** in `Config/Secrets.xcconfig` set `SUPABASE_HOST` (e.g. `abcd1234.supabase.co`, no `https://`) and `SUPABASE_ANON_KEY` (Project Settings > API). Run `xcodegen generate` and build. The "Sample data" banner disappears.
 
 ## Keys you need to provide
@@ -100,9 +100,48 @@ Hacker News needs no key.
 3. The likes split is plain SQL over the tags: YouTube likes, Bluesky likes, Stack Exchange votes and Vouch Helpful votes. Hacker News (no comment scores) and Reddit (links only) aren't counted.
 4. Vouch reviews count toward the summary and the split, and are always shown in their own section.
 
+## Summary of web reviews (review-summary)
+
+In live mode the summary on a product page comes from reviews on the web, not from comments. The first time someone opens a
+product, the `review-summary` function does three Google searches through Serper (pros and cons in English, in Italian, and
+problems) and one AI request, then saves the result in `product_web_reviews` for 30 days (3 days when there were too few reviews).
+
+- It reads Google's excerpts, not the review pages themselves. Shops, the brand's own site and other models are left out.
+- It lists up to 5 good and 5 bad points. Each needs a quote that is really in the excerpt it names, or it's dropped, so some products show fewer.
+- Limits: `SUMMARY_DAILY_LIMIT` (15 new summaries a day) and `SUMMARY_SERPER_MONTHLY_LIMIT` (no new summaries once Serper has had 1,000 calls this month, so search keeps the rest).
+- Needs `AI_API_KEY` and `SERPER_API_KEY`. Test the checks with `node --test supabase/functions/_shared/webreviews.test.ts`.
+
 ## Accounts (not in the TestFlight version)
 
 The database migration still has tables for accounts (profiles, saved items, reviews, helpful votes, reports). The app no longer uses them. They will be removed or reused when the backend is reworked; nothing the app does writes to them.
+
+## Searching for anything (find-products)
+
+Search isn't limited to the catalogue. When nothing in Vouch matches, the app asks the `find-products`
+edge function, which:
+
+1. returns products already in Vouch that have every word you typed;
+2. else returns the saved answer for those words, if someone searched them in the last 14 days (2 days when nothing was found);
+3. else does **one** shop lookup (a second one for "… prezzo" when the first finds no product; typos count when nothing matches exactly), groups the offers into models (colours and storage sizes merged, cases and used items left out),
+   keeps up to 20 models, adds each model to `products` with its price range and photo (copied into the `product-images` bucket), and saves the answer.
+
+Shop results only carry small photos, so the first time someone opens one of these products the app asks for the big photo
+from Google's catalogue page (one more search, once per product).
+
+Providers are tried in the order of `FIND_PROVIDERS` (default `amazon,serper,google_shopping`). Amazon is a slot for the
+Product Advertising API on amazon.it and is skipped until `AMAZON_PAAPI_ACCESS_KEY` and `AMAZON_PAAPI_SECRET_KEY` exist.
+Serper uses `SERPER_API_KEY` (2,500 free searches) and is skipped until that secret exists. Google Shopping uses `SERPAPI_KEY`.
+
+`_shared/grouping.ts` decides which shop offers become products. It knows nicknames ("iphone fold" is the iPhone Duo) and
+that "headphones" means "cuffie". After changing it, raise `GROUPING_VERSION` in `find-products/index.ts` so old saved answers
+aren't reused, and run `node --test supabase/functions/_shared/grouping.test.ts`.
+
+Budget: every paid call is logged in `provider_calls`. The function stops at `FIND_MONTHLY_BUDGET` calls a month
+(default 200 of SerpApi's 250 free, leaving room for photo refreshes) and `FIND_DAILY_LIMIT` a day (default 300), and then
+shows "try again tomorrow" with whatever the catalogue has. To see what's been used: `select count(*) from provider_calls where created_at >= date_trunc('month', now());`
+
+Products added this way have `added_by = 'find:google_shopping'`. Their category is guessed from words in the shop titles;
+unknown ones have no category, so they show up in search but not in Browse.
 
 ## Product photos
 

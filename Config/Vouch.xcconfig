@@ -5,6 +5,6 @@ VOUCH_BUNDLE_ID = com.example.vouch
 VOUCH_TEAM_ID =
 SUPABASE_HOST =
 SUPABASE_ANON_KEY =
-AMAZON_AFFILIATE_TAG =
+AMAZON_AFFILIATE_TAG = vouchapp0e-21
 
 #include? "Secrets.xcconfig"
