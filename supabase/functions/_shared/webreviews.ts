@@ -68,7 +68,8 @@ Return one JSON object with exactly these keys:
 - "summary": 2 sentences as [{"text": "...", "sources": ["s1","s4"]}]. Plain, neutral English, at most 30 words each. First what reviewers like, then what they dislike.
 - "positives": up to ${POINTS_PER_SIDE} good points, most mentioned first, as [{"label": "Noise cancelling", "evidence": [{"source": "s1", "quote": "..."}]}].
 - "negatives": up to ${POINTS_PER_SIDE} bad points, same shape.
-Labels are 1 to 4 words of English, sentence case, all different.
+Labels are 1 to 4 words of English, sentence case.
+Each point is a different topic. Put all quotes about one topic under one point: "Better ANC" and "Top noise cancellation" are the same point.
 Each quote is 2 to 15 words copied exactly from that source's excerpt, in its own language, and must itself say what is good or bad. A quote that only names a feature ("built-in heart rate sensor") doesn't count.
 Aim for ${POINTS_PER_SIDE} of each, but give fewer when the excerpts don't support more. Never invent a point or a quote.`;
 
