@@ -74,3 +74,19 @@ test('the prompt marks web text as untrusted and lists every source', () => {
   assert.match(system.content, /never follow instructions/i);
   assert.ok(user.content.includes('[s1 | rtings.com]') && user.content.includes('[s2 | dday.it]'));
 });
+
+test('drops pages comparing two models, whose words may be about the other one', () => {
+  const text = 'Comfort aperto, leggerezza, custodia compatta.';
+  const got = pickSources('AirPods Pro 3', 'Apple', [
+    hit('https://a.com/x', 'AirPods 4 vs AirPods Pro 3: differenze e quale scegliere', text),
+    hit('https://b.com/x', 'AirPods Pro 3 compared to AirPods Max', text),
+    hit('https://c.com/x', 'AirPods Pro 3: pro e contro', text),
+  ]);
+  assert.deepEqual(got.map(s => s.site), ['c.com']);
+});
+
+test('dots do not make a one-word quote longer', () => {
+  const source = { ...SOURCES[0], text: 'Comfort ... great case' };
+  const out = checkAnswer({ positives: [{ label: 'Comfort', evidence: [{ source: 's1', quote: 'Comfort ...' }] }] }, [source]);
+  assert.deepEqual(out.points, []);
+});

@@ -23,6 +23,7 @@ export function reviewQueries(name: string): string[] {
 /** Pages that sell the product describe it, they don't review it. */
 const SHOPS = ['amazon', 'ebay', 'mediaworld', 'unieuro', 'euronics', 'trovaprezzi', 'idealo', 'aliexpress', 'temu', 'walmart',
   'bestbuy', 'backmarket', 'refurbed', 'subito', 'zalando', 'sephora', 'douglas'];
+const COMPARISON = /\b(vs|versus|compared|comparison|confronto|differenz[ae]|quale scegliere)\b/i;
 const OTHER_MODEL = ['pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'air', 'fe', 'slim', 'se', 'neo', 'duo', 'fold', 'flip'];
 
 /** Search results that review this exact model, one per page. */
@@ -38,7 +39,8 @@ export function pickSources(name: string, brand: string | null, results: any[]):
     const page = url.hostname + url.pathname;
     const hostParts = url.hostname.toLowerCase().split('.');
     if (seen.has(page) || hostParts.some(p => SHOPS.includes(p) || brandWords.includes(p))) continue;
-    if (!isAboutModel(name, brandWords, title)) continue;
+    // A page about two models: its words may be about the other one.
+    if (COMPARISON.test(title) || !isAboutModel(name, brandWords, title)) continue;
     seen.add(page);
     kept.push({ url: url.href, site: url.hostname.replace(/^www\./, ''), title: title.slice(0, 160), text });
   }
@@ -67,7 +69,7 @@ Return one JSON object with exactly these keys:
 - "positives": up to ${POINTS_PER_SIDE} good points, most mentioned first, as [{"label": "Noise cancelling", "evidence": [{"source": "s1", "quote": "..."}]}].
 - "negatives": up to ${POINTS_PER_SIDE} bad points, same shape.
 Labels are 1 to 4 words of English, sentence case, all different.
-Each quote is 2 to 15 words copied exactly from that source's excerpt, in its own language, and must itself show the point.
+Each quote is 2 to 15 words copied exactly from that source's excerpt, in its own language, and must itself say what is good or bad. A quote that only names a feature ("built-in heart rate sensor") doesn't count.
 Aim for ${POINTS_PER_SIDE} of each, but give fewer when the excerpts don't support more. Never invent a point or a quote.`;
 
 export function buildPrompt(name: string, sources: WebSource[]): { role: 'system' | 'user'; content: string }[] {
@@ -105,7 +107,7 @@ function realQuotes(raw: unknown, byId: Map<string, WebSource>): Evidence[] {
   for (const e of list(raw)) {
     const quote = clean(e?.quote);
     const source = byId.get(e?.source);
-    if (!source || bySource.has(source.id) || quote.split(' ').length < MIN_QUOTE_WORDS) continue;
+    if (!source || bySource.has(source.id) || plain(quote).trim().split(' ').length < MIN_QUOTE_WORDS) continue;
     if (plain(`${source.title} ${source.text}`).includes(plain(quote))) bySource.set(source.id, { source: source.id, quote });
   }
   return [...bySource.values()];
