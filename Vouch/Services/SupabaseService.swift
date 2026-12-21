@@ -84,6 +84,11 @@ final class SupabaseService: VouchService {
         }
     }
 
+    func refreshComments(_ id: String) async -> CommentsRefresh? {
+        try? await client.functions.invoke(
+            "product-comments", options: FunctionInvokeOptions(body: ReviewsBody(productId: id)), decoder: JSON.decoder)
+    }
+
     private struct LookupBody: Encodable, Sendable {
         var query: String?
         var url: String?

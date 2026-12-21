@@ -16,7 +16,9 @@ struct ProductView: View {
     @State private var filter: Sentiment?
     @State private var openKeyword: Keyword?
     @State private var openComment: Comment?
-    @State private var showSplit = false
+    /// Live mode: true while the server fetches and tags comments; asked once per page.
+    @State private var loadingComments = false
+    @State private var askedForComments = false
     @State private var showWrite = false
     @State private var showBuy = false
     @State private var showBoards = false
@@ -62,9 +64,6 @@ struct ProductView: View {
             if let webReviews { WebPointSheet(point: p, reviews: webReviews) }
         }
         .sheet(item: $openComment) { CommentSheet(comment: $0) }
-        .sheet(isPresented: $showSplit) {
-            if let insight = page?.insight { SplitDetailSheet(insight: insight) }
-        }
         .sheet(isPresented: $showWrite) {
             if let page { WriteReviewSheet(product: page.product) { Task { await load() } } }
         }
@@ -119,7 +118,7 @@ struct ProductView: View {
 
                     specialists(p)
                     ElsewhereSection(productName: p.name)
-                    CommentsSection(page: page, platform: $platform, filter: $filter) { openComment = $0 }
+                    CommentsSection(page: page, loading: loadingComments, platform: $platform, filter: $filter) { openComment = $0 }
                     VouchReviewsSection(page: page, write: { showWrite = true }, reload: { Task { await load() } })
                 }
                 .padding(.horizontal, 16)
@@ -136,7 +135,6 @@ struct ProductView: View {
     @ViewBuilder
     private func top(_ page: ProductPage) -> some View {
         let p = page.product
-        let totals = page.insight?.split.total ?? p.likes
         VStack(alignment: .leading, spacing: 0) {
             Text([p.brand, store.category(p.categoryId)?.name].compactMap { $0 }.joined(separator: " · "))
                 .font(.subheadline)
@@ -148,24 +146,8 @@ struct ProductView: View {
 
             actions(p).padding(.top, 14)
 
-            if totals.total > 0 {
-                HStack(alignment: .center, spacing: 12) {
-                    Text("\(totals.positivePercent)%")
-                        .font(.display(54))
-                        .foregroundStyle(Color.positive)
-                        .monospacedDigit()
-                    Text("of likes on \(page.insight?.commentsRead ?? page.comments.count) top comments back positive ones")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            OpinionSection(opinion: Opinion(comments: page.comments), loading: loadingComments)
                 .padding(.top, 16)
-                .accessibilityElement(children: .combine)
-                LikesSplitBar(totals: totals, height: 10).padding(.top, 4)
-                Button("How this is counted") { showSplit = true }
-                    .font(.subheadline)
-                    .padding(.top, 10)
-                    .disabled(page.insight == nil)
-            }
 
             if store.isDemo, let insight = page.insight, !insight.keywords.isEmpty {
                 HStack(spacing: 10) {
@@ -389,6 +371,11 @@ struct ProductView: View {
             page = p
             store.recordView(p.product)
             error = nil
+            if !store.isDemo, !askedForComments {
+                askedForComments = true
+                let id = p.product.id
+                Task { await refreshComments(id) }
+            }
             if !store.isDemo, webReviews?.status != .ok {
                 let id = p.product.id
                 Task { webReviews = await store.service.webReviews(id) }
@@ -400,6 +387,17 @@ struct ProductView: View {
         } catch {
             if page == nil { self.error = error.localizedDescription }
         }
+    }
+
+    /// Asks the server for real comments (it fetches them only when older than 3 days), then shows them.
+    private func refreshComments(_ id: String) async {
+        loadingComments = page?.comments.isEmpty ?? true
+        let result = await store.service.refreshComments(id)
+        if result?.updated == true, let fresh = try? await store.service.productPage(id) {
+            page?.comments = fresh.comments
+            page?.insight = fresh.insight
+        }
+        loadingComments = false
     }
 
     private func displayName(_ p: ProductSummary) -> String {
@@ -480,7 +478,8 @@ struct KnownForSection: View {
 
 struct CommentsSection: View {
     let page: ProductPage
-    /// nil = all platforms (top 2 each), otherwise that platform's top 10.
+    var loading = false
+    /// nil = all platforms (top 3 each), otherwise that platform's top 20.
     @Binding var platform: Platform?
     @Binding var filter: Sentiment?
     var open: (Comment) -> Void
@@ -490,7 +489,14 @@ struct CommentsSection: View {
             ShopSectionHeader("Top comments")
                 .padding(.bottom, -10)
 
-            if page.platforms.isEmpty {
+            if page.platforms.isEmpty, loading {
+                HStack(spacing: 10) {
+                    ProgressView()
+                    Text("Finding real comments on YouTube and other sites…").font(.subheadline).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .card()
+            } else if page.platforms.isEmpty {
                 Text("No comments found on YouTube, Bluesky, Stack Exchange or Hacker News yet. Try the links above.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
@@ -517,13 +523,15 @@ struct CommentsSection: View {
 
                 ForEach(platform.map { [$0] } ?? page.platforms) { p in
                     let all = page.comments(on: p).filter { filter == nil || $0.sentiment == filter }
-                    let list = Array(all.prefix(platform == nil ? 2 : 10))
+                    // One platform only (often just YouTube): show its whole list straight away.
+                    let short = platform == nil && page.platforms.count > 1
+                    let list = Array(all.prefix(short ? 3 : 20))
                     HStack {
                         PlatformDot(platform: p)
                         Text("Most \(p == .youtube || p == .bluesky ? "liked" : "voted") on \(p.name)")
                             .font(.subheadline.weight(.semibold))
                         Spacer()
-                        if platform == nil, all.count > 2 {
+                        if short, all.count > 3 {
                             Button("See all \(all.count)") { platform = p }.font(.subheadline)
                         }
                     }

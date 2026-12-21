@@ -18,6 +18,9 @@ protocol VouchService: Sendable {
     func upgradePhoto(_ id: String) async -> ProductSummary?
     /// The AI summary of web reviews. The first time for a product it takes several seconds. Never throws: says why it's missing instead.
     func webReviews(_ id: String) async -> WebReviews
+    /// Real comments for a product page: the server fetches them (YouTube first) and has AI tag them, at most every 3 days.
+    /// Nil when the server couldn't be reached. Never throws.
+    func refreshComments(_ id: String) async -> CommentsRefresh?
     /// Finds or creates the product and refreshes its comments. Can take several seconds.
     func lookup(_ request: LookupRequest) async throws -> LookupResult
     func productPage(_ id: String) async throws -> ProductPage

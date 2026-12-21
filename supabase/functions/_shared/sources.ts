@@ -2,6 +2,7 @@
 // Reddit, Amazon and TikTok are links only (opened by the app), so they are not here.
 import { env } from './db.ts';
 import { stripHTML } from './links.ts';
+import { keepComment, pickSpread, videoMatches } from './youtube.ts';
 
 export type Platform = 'youtube' | 'bluesky' | 'stackexchange' | 'hackernews';
 
@@ -31,35 +32,49 @@ async function getJSON(url: string, init?: RequestInit) {
 
 // ---------- YouTube Data API v3 ----------
 // Quota: 10,000 units/day free. search.list = 100 units, commentThreads.list = 1 unit.
-// One product search here costs about 103 units, so roughly 95 new products a day.
-export async function fetchYouTube(query: string): Promise<SourceResult> {
+// One product costs about 105 units (one search, up to 5 comment lists), so roughly 90 products a day.
+// Only videos whose title names this exact model are read, and at most 8 comments come from any one video,
+// so the list stays about the product and isn't one creator's audience.
+export const YOUTUBE_TARGET = 20;
+const YOUTUBE_PER_VIDEO = 8;
+
+export async function fetchYouTube(query: string, brand: string | null = null): Promise<SourceResult> {
   const key = env('YOUTUBE_API_KEY');
   if (!key) return { platform: 'youtube', status: 'skipped', comments: [], note: 'YOUTUBE_API_KEY not set' };
   const base = 'https://www.googleapis.com/youtube/v3';
-  const search = await getJSON(`${base}/search?part=snippet&type=video&maxResults=3&order=relevance&q=${encodeURIComponent(query + ' review')}&key=${key}`);
-  const videos: { id: string; title: string; channel: string }[] = (search.items ?? []).map((it: any) => ({
-    id: it.id.videoId, title: stripHTML(it.snippet.title), channel: it.snippet.channelTitle,
-  }));
+  const search = await getJSON(`${base}/search?part=snippet&type=video&maxResults=10&order=relevance&relevanceLanguage=en&q=${encodeURIComponent(query + ' review')}&key=${key}`);
+  const videos: { id: string; title: string; channel: string; channelId: string | null }[] = (search.items ?? [])
+    .map((it: any) => ({ id: it.id.videoId, title: stripHTML(it.snippet.title), channel: it.snippet.channelTitle, channelId: it.snippet.channelId ?? null }))
+    .filter((v: { title: string }) => videoMatches(query, brand, v.title))
+    .slice(0, 5);
+  if (videos.length === 0) return { platform: 'youtube', status: 'ok', comments: [], note: 'no review video names this model' };
+
   const lists = await Promise.allSettled(videos.map(v =>
     getJSON(`${base}/commentThreads?part=snippet&videoId=${v.id}&order=relevance&maxResults=50&textFormat=plainText&key=${key}`)
       .then(r => ({ v, items: r.items ?? [] }))));
-  const comments: FetchedComment[] = [];
+  const perVideo: (FetchedComment & { likes: number })[][] = [];
   for (const l of lists) {
-    if (l.status !== 'fulfilled') continue;
-    for (const it of l.value.items) {
+    if (l.status !== 'fulfilled') continue; // comments turned off on that video
+    const { v, items } = l.value;
+    const kept: (FetchedComment & { likes: number })[] = [];
+    for (const it of items) {
       const s = it.snippet.topLevelComment.snippet;
-      comments.push({
+      const text = s.textOriginal ?? stripHTML(s.textDisplay ?? '');
+      const raw = { id: it.id, text, likes: s.likeCount ?? 0, authorChannelId: s.authorChannelId?.value ?? null };
+      if (!keepComment(raw, v.channelId)) continue;
+      kept.push({
         platform: 'youtube', external_id: it.id,
         author: s.authorDisplayName, author_url: s.authorChannelUrl ?? null,
-        body: clip(s.textOriginal ?? stripHTML(s.textDisplay ?? '')),
-        metric: s.likeCount ?? 0, metric_kind: 'likes',
-        url: `https://www.youtube.com/watch?v=${l.value.v.id}&lc=${it.id}`,
-        context: `“${l.value.v.title}” by ${l.value.v.channel}`,
+        body: clip(text), metric: raw.likes, likes: raw.likes, metric_kind: 'likes',
+        url: `https://www.youtube.com/watch?v=${v.id}&lc=${it.id}`,
+        context: `“${v.title}” by ${v.channel}`,
         published_at: s.publishedAt ?? null,
       });
     }
+    perVideo.push(kept);
   }
-  return { platform: 'youtube', status: 'ok', comments: top(comments, 15) };
+  const comments = pickSpread(perVideo, YOUTUBE_PER_VIDEO, YOUTUBE_TARGET).map(({ likes: _, ...c }) => c as FetchedComment);
+  return { platform: 'youtube', status: 'ok', comments, note: `${videos.length} videos` };
 }
 
 // ---------- Bluesky ----------
@@ -164,7 +179,7 @@ function top(list: FetchedComment[], n: number): FetchedComment[] {
 
 export async function fetchAll(query: string, category: string | null, brand: string | null): Promise<SourceResult[]> {
   const jobs: [Platform, () => Promise<SourceResult>][] = [
-    ['youtube', () => fetchYouTube(query)],
+    ['youtube', () => fetchYouTube(query, brand)],
     ['bluesky', () => fetchBluesky(query)],
     ['hackernews', () => fetchHackerNews(query)],
     ['stackexchange', () => fetchStackExchange(query, stackSiteFor(category, brand))],

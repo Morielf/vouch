@@ -90,7 +90,7 @@ Hacker News needs no key.
 ## Free limits (checked 16 Dec 2026)
 
 - **AI:** Groq free plan, `openai/gpt-oss-20b`: 10 requests/min, 100 requests/day, 8K tokens/min, 200K tokens/day ([rate limits](https://console.groq.com/docs/rate-limits)). One product analysis is one request of about 4–5K tokens, so about 40 new or changed products a day. Analyses are cached and only re-run when the comments change. Any OpenAI-compatible provider works: change `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`.
-- **YouTube:** one new product costs about 103 quota units (1 search + 3 comment lists), so about 95 new products a day. `NEW_PRODUCTS_PER_DAY` (default 80) stops new lookups before the quota runs out. Comments refresh every `COMMENTS_TTL_HOURS` (default 72).
+- **YouTube:** one product costs about 105 quota units (1 search + up to 5 comment lists), so about 90 products a day. `NEW_PRODUCTS_PER_DAY` (default 80) stops new lookups before the quota runs out. Comments refresh every `COMMENTS_TTL_HOURS` (default 72).
 - YouTube's API terms require stored data to be refreshed or deleted within 30 days and the source to be shown. Vouch refreshes every 3 days and labels every comment with YouTube and a link back.
 
 ## How the AI works
@@ -99,6 +99,24 @@ Hacker News needs no key.
 2. `analyze` sends up to about 40 comments (most liked per platform, plus Vouch reviews) to the model in one request. It returns a tag for each comment, one or two summary sentences with the comments behind each, and up to 5 praised and 5 complaint topics found in at least 2 comments. The server checks every reference before saving.
 3. The likes split is plain SQL over the tags: YouTube likes, Bluesky likes, Stack Exchange votes and Vouch Helpful votes. Hacker News (no comment scores) and Reddit (links only) aren't counted.
 4. Vouch reviews count toward the summary and the split, and are always shown in their own section.
+
+## Real comments and the positive/negative bar (product-comments)
+
+When a product page opens in live mode, the app calls `product-comments`. If the saved comments are older than
+`COMMENTS_TTL_HOURS` (72), it fetches new ones and has the AI tag them, then the page shows them.
+
+- **YouTube** (main source): one search for "<product> review", keeps only videos whose title names this exact model
+  ("XM5" videos never count for the XM6), reads up to 5 of them and keeps the 20 most-liked comments, at most 8 per video.
+  Spam (links), timestamp-only lines, very short comments and the video maker's own comments are left out.
+  Bluesky, Stack Exchange and Hacker News are added when they have something.
+- **AI tags**: each comment is positive, negative, mixed or "no opinion of the product" (about the video, a question, a joke,
+  another product, or the AI isn't sure). If the AI answers for less than 80% of the comments, no tags are saved.
+- **The bar** counts comments, not likes, so one viral comment can't swing it. It's drawn only with at least 10 comments
+  that give an opinion, 8 of them clearly positive or negative, from at least 2 videos or threads (`Opinion` in
+  `Models.swift`). Otherwise the page says there isn't enough yet.
+- Limits: `COMMENTS_DAILY_LIMIT` (60 product refreshes a day, about 6,300 of YouTube's 10,000 daily units, and 60 of
+  Groq's 100 daily requests). Needs `YOUTUBE_API_KEY`; tags also need `AI_API_KEY`.
+- Test the video and comment filters with `node --test supabase/functions/_shared/youtube.test.ts`.
 
 ## Summary of web reviews (review-summary)
 
