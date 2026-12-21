@@ -257,3 +257,45 @@ struct PhotoUpgrade: Codable, Sendable {
 
 
 
+
+/// What the server did when asked for a product's comments. `status`: fresh | updated | limit | unavailable.
+struct CommentsRefresh: Codable, Sendable {
+    let status: String
+    let comments: Int
+
+    var updated: Bool { status == "updated" }
+}
+
+/// The positive/negative bar: AI tags counted one comment, one vote (likes don't weigh in, so one viral comment can't swing it).
+/// Shown only when it can be trusted; otherwise `reliable` is false and the page says why instead of drawing a bar.
+struct Opinion: Hashable, Sendable {
+    /// At least this many comments must give an opinion of the product.
+    static let minimumOpinions = 10
+    /// Of those, at least this many must be clearly positive or negative (not mixed).
+    static let minimumClear = 8
+    /// And they must come from at least this many videos or threads, so one creator's audience can't decide it.
+    static let minimumSources = 2
+
+    let counts: LikesTotals
+    /// Comments the AI read, including ones with no opinion of the product (about the video, questions, jokes).
+    let read: Int
+    let sources: Int
+
+    init(comments: [Comment]) {
+        let tagged = comments.filter { $0.sentiment != nil }
+        counts = LikesTotals(positive: tagged.filter { $0.sentiment == .positive }.count,
+                             negative: tagged.filter { $0.sentiment == .negative }.count,
+                             mixed: tagged.filter { $0.sentiment == .mixed }.count)
+        read = comments.count
+        sources = Set(tagged.map { "\($0.platform.rawValue)|\($0.context ?? $0.id)" }).count
+    }
+
+    var clear: Int { counts.positive + counts.negative }
+
+    var reliable: Bool {
+        counts.total >= Self.minimumOpinions && clear >= Self.minimumClear && sources >= Self.minimumSources
+    }
+
+    /// Share of positive among clearly positive or negative comments, 0...100.
+    var positivePercent: Int { clear == 0 ? 0 : Int((Double(counts.positive) / Double(clear) * 100).rounded()) }
+}

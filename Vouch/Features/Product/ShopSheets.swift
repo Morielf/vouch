@@ -181,9 +181,14 @@ struct CompareSheet: View {
                 }
             Text(p.name).font(.subheadline.weight(.semibold)).lineLimit(3, reservesSpace: true)
             row("Positive") {
-                Text("\(p.likes.positivePercent)%").font(.display(24, relativeTo: .title2)).foregroundStyle(Color.positive)
+                // No tagged comments yet: a dash, not a green 0% that looks like a real score.
+                if p.likes.total > 0 {
+                    Text("\(p.likes.positivePercent)%").font(.display(24, relativeTo: .title2)).foregroundStyle(Color.positive)
+                } else {
+                    Text("–").font(.display(24, relativeTo: .title2)).foregroundStyle(.secondary)
+                }
             }
-            row("Likes counted") { Text(p.likes.total.shortCount).font(.subheadline.weight(.semibold)) }
+            row("Likes counted") { Text(p.likes.total > 0 ? p.likes.total.shortCount : "–").font(.subheadline.weight(.semibold)) }
             row("Price") { Text(p.price?.formatted ?? "–").font(.subheadline.weight(.semibold)).monospacedDigit() }
             row("Top praise") {
                 Text(p.topPraise.map { "“\($0.text)”" } ?? "–").font(.quote(.footnote)).lineLimit(6)

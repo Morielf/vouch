@@ -13,3 +13,7 @@ verify_jwt = false
 
 [functions.refresh-images]
 verify_jwt = false
+
+# Called by the app with the anon key.
+[functions.product-comments]
+verify_jwt = true
