@@ -19,6 +19,8 @@ struct ProductView: View {
     /// Live mode: true while the server fetches and tags comments; asked once per page.
     @State private var loadingComments = false
     @State private var askedForComments = false
+    /// Live mode: the server can't fetch comments (no YouTube key yet, or today's limit reached).
+    @State private var commentsPaused = false
     @State private var showWrite = false
     @State private var showBuy = false
     @State private var showBoards = false
@@ -118,7 +120,7 @@ struct ProductView: View {
 
                     specialists(p)
                     ElsewhereSection(productName: p.name)
-                    CommentsSection(page: page, loading: loadingComments, platform: $platform, filter: $filter) { openComment = $0 }
+                    CommentsSection(page: page, loading: loadingComments, paused: commentsPaused, platform: $platform, filter: $filter) { openComment = $0 }
                     VouchReviewsSection(page: page, write: { showWrite = true }, reload: { Task { await load() } })
                 }
                 .padding(.horizontal, 16)
@@ -393,6 +395,7 @@ struct ProductView: View {
     private func refreshComments(_ id: String) async {
         loadingComments = page?.comments.isEmpty ?? true
         let result = await store.service.refreshComments(id)
+        commentsPaused = result?.status == "unavailable" || result?.status == "limit"
         if result?.updated == true, let fresh = try? await store.service.productPage(id) {
             page?.comments = fresh.comments
             page?.insight = fresh.insight
@@ -479,6 +482,7 @@ struct KnownForSection: View {
 struct CommentsSection: View {
     let page: ProductPage
     var loading = false
+    var paused = false
     /// nil = all platforms (top 3 each), otherwise that platform's top 20.
     @Binding var platform: Platform?
     @Binding var filter: Sentiment?
@@ -496,6 +500,12 @@ struct CommentsSection: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .card()
+            } else if page.platforms.isEmpty, paused {
+                Text("Vouch can’t fetch comments for this product right now. Try again later, or use the links above.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .card()
             } else if page.platforms.isEmpty {
                 Text("No comments found on YouTube, Bluesky, Stack Exchange or Hacker News yet. Try the links above.")
                     .font(.subheadline)
