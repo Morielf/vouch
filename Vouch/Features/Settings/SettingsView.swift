@@ -26,6 +26,14 @@ struct SettingsView: View {
                     Text("Vouch has no accounts. Saved and liked products, your reviews, history and stores are kept only on this iPhone and are never sent anywhere.")
                 }
 
+                if !store.isDemo {
+                    Section {
+                        Toggle("Share anonymous views", isOn: $store.shareViews)
+                    } footer: {
+                        Text("Vouch notes which products are opened, under a random number that isn’t linked to you, so Compare can show what people also looked at. A product only shows there once at least two people opened both. Erasing your data gives you a new number.")
+                    }
+                }
+
                 Section("About Vouch") {
                     Label("Comments are shown word for word with their likes, and link back to the original.", systemImage: "quote.opening")
                     Label("The AI summary, Known for topics and Positive or Negative tags are written by a free open model. Every claim links to the comments behind it.", systemImage: "sparkle")

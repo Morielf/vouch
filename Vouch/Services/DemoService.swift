@@ -88,6 +88,15 @@ actor DemoService: VouchService {
         guard let product = data.products.first(where: { $0.id == id }), let page = pages[id] else { throw VouchError.notFound }
         return ProductPage(product: product, insight: page.insight, comments: page.comments, reviews: page.reviews)
     }
+
+    /// Sample mode has no other people, so only the price match is shown.
+    func similar(to product: ProductSummary, viewer: String?) async -> SimilarProducts {
+        let parents = Dictionary(uniqueKeysWithValues: data.categories.map { ($0.slug, $0.parentId ?? $0.slug) })
+        let close = SimilarRules.closePrice(to: product, in: data.products) { slug in slug.flatMap { parents[$0] } }
+        return SimilarProducts(closePrice: close, alsoViewed: [])
+    }
+
+    func logView(_ id: String, viewer: String) async {}
 }
 
 /// Basic checks before a review is kept on the phone.

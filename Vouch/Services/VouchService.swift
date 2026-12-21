@@ -21,7 +21,38 @@ protocol VouchService: Sendable {
     /// Finds or creates the product and refreshes its comments. Can take several seconds.
     func lookup(_ request: LookupRequest) async throws -> LookupResult
     func productPage(_ id: String) async throws -> ProductPage
+    /// Alternatives for Compare. Never throws: an empty list means nothing close enough was found.
+    /// `viewer` is this install's random id, so its own views are left out of "people also looked at".
+    func similar(to product: ProductSummary, viewer: String?) async -> SimilarProducts
+    /// Notes that this install opened a product, for "people also looked at". Anonymous, best effort.
+    func logView(_ id: String, viewer: String) async
+}
 
+/// How close a price has to be. Within 25% first; widened to 40% when that finds fewer than 3.
+enum SimilarRules {
+    static let closeGap = 0.25
+    static let wideGap = 0.40
+    static let minimum = 3
+    static let limit = 6
+
+    /// Same matching as the server's `similar_products`, for sample mode.
+    static func closePrice(to anchor: ProductSummary, in products: [ProductSummary], topCategory: (String?) -> String?) -> [ProductSummary] {
+        guard let mid = anchor.midPrice else { return [] }
+        let anchorTop = topCategory(anchor.categoryId)
+        let candidates: [(p: ProductSummary, gap: Double, sameCategory: Bool)] = products.compactMap { p in
+            guard p.id != anchor.id, let m = p.midPrice else { return nil }
+            let same = anchor.categoryId != nil && p.categoryId == anchor.categoryId
+            guard same || (anchorTop != nil && topCategory(p.categoryId) == anchorTop) else { return nil }
+            return (p, abs(m - mid) / mid, same)
+        }
+        func pick(_ gap: Double) -> [ProductSummary] {
+            candidates.filter { $0.gap <= gap }
+                .sorted { ($0.sameCategory ? 0 : 1, $0.gap) < ($1.sameCategory ? 0 : 1, $1.gap) }
+                .prefix(limit).map(\.p)
+        }
+        let close = pick(closeGap)
+        return close.count >= minimum ? close : pick(wideGap)
+    }
 }
 
 /// An error with a message that is safe to show as is.

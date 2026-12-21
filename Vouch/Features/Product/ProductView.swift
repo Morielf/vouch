@@ -77,7 +77,7 @@ struct ProductView: View {
         .sheet(isPresented: $showAlert) {
             if let page { PriceAlertSheet(product: page.product) }
         }
-        .sheet(isPresented: $showCompare) { CompareSheet() }
+        .sheet(isPresented: $showCompare) { CompareSheet(anchor: page?.product) }
         .sheet(isPresented: $showVideoInfo) { VideoInfoSheet() }
         .alert("Compare is full", isPresented: $compareFull) {
             Button("Open Compare") { showCompare = true }
@@ -205,7 +205,8 @@ struct ProductView: View {
             actionButton(saved ? "Saved" : "Save", saved ? "bookmark.fill" : "bookmark", on: saved) { showBoards = true }
             actionButton(alert.map { "Under €\(Int($0.below))" } ?? "Alert", alert == nil ? "bell" : "bell.fill", on: alert != nil) { showAlert = true }
             actionButton(comparing ? "Compare \(store.compareList.count)" : "Compare", "square.split.2x1", on: comparing) {
-                if comparing { showCompare = true } else if !store.toggleCompare(p) { compareFull = true }
+                // Adding opens Compare straight away, with alternatives close in price and what people also looked at.
+                if comparing || store.toggleCompare(p) { showCompare = true } else { compareFull = true }
             }
         }
     }
