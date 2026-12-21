@@ -47,6 +47,19 @@ final class AppStore {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") }
     }
 
+    /// Send anonymous product views so Compare can show "People also looked at". On by default; off in Settings.
+    var shareViews: Bool {
+        didSet { UserDefaults.standard.set(shareViews, forKey: "shareViews") }
+    }
+
+    /// A random id for this install, not tied to the person. Erase data makes a new one.
+    var viewerId: String {
+        if let id = UserDefaults.standard.string(forKey: "viewerId") { return id }
+        let id = UUID().uuidString.lowercased()
+        UserDefaults.standard.set(id, forKey: "viewerId")
+        return id
+    }
+
     var isDemo: Bool { service.isDemo }
     var boards: [Board] { local.boards }
     var alerts: [PriceAlert] { local.alerts }
@@ -66,6 +79,7 @@ final class AppStore {
         }
         local = LocalStore.load()
         appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
+        shareViews = UserDefaults.standard.object(forKey: "shareViews") as? Bool ?? true
         // For screenshots and testing: launch with `-VouchTab browse` (home, browse, saved).
         switch UserDefaults.standard.string(forKey: "VouchTab") {
         case "browse": selectedTab = .browse
@@ -174,6 +188,11 @@ final class AppStore {
 
     func clearCompare() { local.compare = [] }
 
+    /// Alternatives for Compare: close in price, and what other people also opened.
+    func similar(to product: ProductSummary) async -> SimilarProducts {
+        await service.similar(to: product, viewer: shareViews ? viewerId : nil)
+    }
+
     // MARK: Liked
 
     func isLiked(_ id: String) -> Bool { local.likedProducts.contains { $0.id == id } }
@@ -225,6 +244,10 @@ final class AppStore {
         local.history.removeAll { $0.product.id == product.id }
         local.history.insert(HistoryEntry(product: product, viewedAt: .now), at: 0)
         if local.history.count > 100 { local.history.removeLast(local.history.count - 100) }
+        if shareViews, !isDemo {
+            let id = product.id, viewer = viewerId, service = service
+            Task.detached { await service.logView(id, viewer: viewer) }
+        }
     }
 
     func clearHistory() { local.history = [] }
@@ -252,6 +275,7 @@ final class AppStore {
     func eraseLocalData() {
         LocalStore.erase()
         local = LocalData()
+        UserDefaults.standard.removeObject(forKey: "viewerId")
     }
 }
 

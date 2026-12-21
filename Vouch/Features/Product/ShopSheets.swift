@@ -120,6 +120,13 @@ struct PriceAlertSheet: View {
 struct CompareSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// The product whose alternatives are listed. Nil: the first product in Compare.
+    var anchor: ProductSummary? = nil
+
+    @State private var similar: SimilarProducts?
+    @State private var loadedFor: String?
+
+    private var base: ProductSummary? { anchor ?? store.compareList.first }
 
     var body: some View {
         NavigationStack {
@@ -132,13 +139,17 @@ struct CompareSheet: View {
                     }
                 } else {
                     ScrollView {
-                        HStack(alignment: .top, spacing: 10) {
-                            ForEach(store.compareList) { p in column(p) }
+                        VStack(alignment: .leading, spacing: 0) {
+                            HStack(alignment: .top, spacing: 10) {
+                                ForEach(store.compareList) { p in column(p) }
+                            }
+                            if let base { alternatives(base) }
                         }
                         .padding(16)
                     }
                 }
             }
+            .task(id: base?.id) { await loadSimilar() }
             .background(Color.page)
             .navigationDestination(for: ProductRoute.self) { ProductView(route: $0) }
             .navigationTitle("Compare")
@@ -193,6 +204,109 @@ struct CompareSheet: View {
             Text(label).font(.caption).foregroundStyle(.secondary)
             value()
         }
+    }
+
+    // MARK: Alternatives
+
+    private func loadSimilar() async {
+        guard let base, loadedFor != base.id else { return }
+        similar = nil
+        let found = await store.similar(to: base)
+        similar = found
+        loadedFor = base.id
+    }
+
+    @ViewBuilder
+    private func alternatives(_ base: ProductSummary) -> some View {
+        if let similar {
+            let close = similar.closePrice
+            let also = similar.alsoViewed
+            if close.isEmpty && also.isEmpty {
+                ShopFootnote("No products close in price to \(base.name) yet.")
+                    .padding(.top, 20)
+            } else {
+                if !close.isEmpty {
+                    ShopSectionHeader("Close in price", note: base.price.map { "to \($0.formatted)" })
+                    alternativeGroup(close, base: base)
+                    ShopFootnote("Same kind of product, within \(Int(SimilarRules.closeGap * 100))% of the price, closest first.")
+                }
+                if !also.isEmpty {
+                    ShopSectionHeader("People also looked at")
+                    alternativeGroup(also, base: base)
+                    ShopFootnote("Opened by people who also opened \(base.name).")
+                }
+            }
+        } else {
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Finding similar products…").font(.footnote).foregroundStyle(.secondary)
+            }
+            .padding(.top, 26)
+        }
+    }
+
+    private func alternativeGroup(_ products: [ProductSummary], base: ProductSummary) -> some View {
+        ShopGroup {
+            ForEach(Array(products.enumerated()), id: \.element.id) { i, p in
+                if i > 0 { Divider().padding(.leading, 80) }
+                alternativeRow(p, base: base)
+            }
+        }
+    }
+
+    private func alternativeRow(_ p: ProductSummary, base: ProductSummary) -> some View {
+        let added = store.isComparing(p.id)
+        let full = store.compareList.count >= AppStore.compareLimit
+        return HStack(spacing: 12) {
+            NavigationLink(value: ProductRoute(id: p.id, name: p.name)) {
+                HStack(spacing: 12) {
+                    ProductPlate(product: p, symbolSize: 22, cornerRadius: 12)
+                        .frame(width: 52, height: 52)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(p.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                        HStack(spacing: 6) {
+                            if let price = p.price { Text(price.formatted).monospacedDigit() }
+                            if let diff = priceDifference(p, base) { Text(diff).foregroundStyle(.secondary) }
+                            if p.likes.total > 0 {
+                                Text("\(p.likes.positivePercent)%").fontWeight(.bold).foregroundStyle(Color.positive)
+                            }
+                        }
+                        .font(.footnote)
+                    }
+                    Spacer(minLength: 4)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            Button { store.toggleCompare(p) } label: {
+                Image(systemName: added ? "checkmark" : "plus")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(added ? Color.onInk : Color.primary)
+                    .frame(width: 36, height: 36)
+                    .background(added ? Color.ink : Color.page, in: .circle)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .disabled(!added && full)
+            .opacity(!added && full ? 0.35 : 1)
+            .accessibilityLabel(added ? "Remove \(p.name) from Compare" : "Add \(p.name) to Compare")
+            .accessibilityHint(!added && full ? "Compare holds \(AppStore.compareLimit). Remove one first." : "")
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
+        .padding(.vertical, 10)
+    }
+
+    /// "€20 less" or "€35 more", from the middle of each price range. Nil when about the same.
+    private func priceDifference(_ p: ProductSummary, _ base: ProductSummary) -> String? {
+        guard let a = p.midPrice, let b = base.midPrice, let currency = p.price?.currency, currency == base.price?.currency else { return nil }
+        let diff = (a - b).rounded()
+        guard abs(diff) >= 1 else { return "same price" }
+        let amount = abs(diff).formatted(.currency(code: currency).precision(.fractionLength(0)))
+        return diff < 0 ? "\(amount) less" : "\(amount) more"
     }
 }
 

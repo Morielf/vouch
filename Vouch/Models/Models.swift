@@ -83,6 +83,23 @@ struct ProductSummary: Codable, Identifiable, Hashable, Sendable {
     let topComplaint: Quote?
 }
 
+/// Alternatives shown in Compare: products close in price in the same category, and products that
+/// other people opened around the time they opened this one.
+struct SimilarProducts: Codable, Hashable, Sendable {
+    var closePrice: [ProductSummary]
+    var alsoViewed: [ProductSummary]
+
+    static let empty = SimilarProducts(closePrice: [], alsoViewed: [])
+}
+
+extension ProductSummary {
+    /// Middle of the price range, used to find products close in price.
+    var midPrice: Double? {
+        guard let price, price.max > 0 else { return nil }
+        return (price.min + price.max) / 2
+    }
+}
+
 struct Comment: Codable, Identifiable, Hashable, Sendable {
     let id: String
     let platform: Platform

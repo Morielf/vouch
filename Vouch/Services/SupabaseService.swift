@@ -106,4 +106,23 @@ final class SupabaseService: VouchService {
         if String(data: response.data, encoding: .utf8) == "null" { throw VouchError.notFound }
         return try JSON.decoder.decode(ProductPage.self, from: response.data)
     }
+
+    private struct SimilarParams: Encodable, Sendable {
+        let p_id: String
+        let p_viewer: String?
+    }
+
+    private struct ViewParams: Encodable, Sendable {
+        let p_id: String
+        let p_viewer: String
+    }
+
+    func similar(to product: ProductSummary, viewer: String?) async -> SimilarProducts {
+        let found: SimilarProducts? = try? await rpc("similar_products", SimilarParams(p_id: product.id, p_viewer: viewer))
+        return found ?? .empty
+    }
+
+    func logView(_ id: String, viewer: String) async {
+        _ = try? await client.rpc("log_product_view", params: ViewParams(p_id: id, p_viewer: viewer)).execute()
+    }
 }
